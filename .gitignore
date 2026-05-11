@@ -1,0 +1,53 @@
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Node / Electron (desktop)
+node_modules/
+dist/
+out/
+build/
+release/
+.npm/
+.yarn/
+package-lock.json
+yarn.lock
+
+# Android
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+android/captures/
+android/.cxx/
+*.apk
+*.aab
+*.iml
+android/gradle/wrapper/gradle-wrapper.jar
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Misc
+.env
+.env.local
+*.tmp

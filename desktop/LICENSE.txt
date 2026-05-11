@@ -1,0 +1,6 @@
+Sports Overlap Finder
+Copyright 2026
+
+This software is provided free of charge for personal use.
+It uses the Anthropic Claude API — your API key is stored locally
+and only sent to api.anthropic.com over an encrypted HTTPS connection.

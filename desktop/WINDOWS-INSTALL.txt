@@ -1,0 +1,53 @@
+# How to Build the Windows EXE
+=====================================================
+
+## Option 1 — Double-click (easiest)
+
+1. Extract this ZIP on your Windows PC
+2. Double-click  **BUILD.bat**
+3. Wait 5-10 minutes (downloads Electron ~120MB on first run)
+4. Your installer appears in the  dist\  folder
+
+The batch file will automatically install Node.js if you don't have it.
+
+---
+
+## Option 2 — Manual (if BUILD.bat doesn't work)
+
+1. Install Node.js 18+ from https://nodejs.org
+2. Open a Command Prompt or PowerShell in this folder
+3. Run:
+   ```
+   npm install
+   npm run dist:win
+   ```
+4. Find your EXE in:  dist\Sports Overlap Finder Setup.exe
+
+---
+
+## Using the App
+
+1. Launch "Sports Overlap Finder" from Start Menu or Desktop
+2. Paste your Anthropic API key at the top → click Save
+   Get a key at: https://console.anthropic.com
+3. Choose Mode A (two teams) or Mode B (by state)
+4. Pick your selections and click Find
+
+---
+
+## Troubleshooting
+
+| Problem | Solution |
+|---------|----------|
+| BUILD.bat shows "npm install failed" | Run as Administrator |
+| App says "Invalid API key" | Make sure key starts with sk-ant- |
+| "Network error" in app | Check internet connection |
+| Windows Defender warning | Click "More info" then "Run anyway" |
+| Build takes forever | Normal — Electron is ~120MB download |
+
+---
+
+## Requirements
+- Windows 10 or 11 (64-bit)
+- Internet connection (for build + for API calls)
+- Anthropic API key (free to create at console.anthropic.com)
