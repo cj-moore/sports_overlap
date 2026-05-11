@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
+<title>Sports Overlap Finder</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Title bar drag region (macOS) -->
+<div class="titlebar" id="titlebar">
+  <span class="titlebar-title">🏟 Sports Overlap Finder</span>
+</div>
+
+<!-- API Key Banner -->
+<div class="api-banner" id="apiBanner">
+  <div class="api-banner-inner">
+    <span class="api-label">Anthropic API Key</span>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
+    <button class="btn-save" id="saveKeyBtn">Save</button>
+    <span class="api-status" id="apiStatus"></span>
+  </div>
+</div>
+
+<!-- Mode Tabs -->
+<div class="tabs">
+  <button class="tab active" id="tabA" onclick="switchMode('A')">
+    <span class="tab-icon">⚔️</span> Mode A — Two Teams
+  </button>
+  <button class="tab" id="tabB" onclick="switchMode('B')">
+    <span class="tab-icon">📍</span> Mode B — By State
+  </button>
+</div>
+
+<!-- ── MODE A ── -->
+<div class="mode-panel" id="modeA">
+  <div class="panel-header">
+    <h2>Find overlapping schedules for two specific teams</h2>
+    <p>Select a league and team for each side, then pick a week to check</p>
+  </div>
+
+  <div class="form-grid-2">
+    <!-- Team A -->
+    <div class="team-card card-a">
+      <div class="team-card-header">Team A</div>
+      <div class="field">
+        <label>League</label>
+        <select id="leagueA" onchange="updateTeams('A')">
+          <option value="">Select league…</option>
+          <option value="NFL">NFL — National Football League</option>
+          <option value="NBA">NBA — National Basketball Association</option>
+          <option value="MLB">MLB — Major League Baseball</option>
+          <option value="NHL">NHL — National Hockey League</option>
+          <option value="MLS">MLS — Major League Soccer</option>
+          <option value="F1">F1 — Formula 1</option>
+          <option value="NASCAR">NASCAR</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Team</label>
+        <select id="teamA" disabled><option value="">Select league first…</option></select>
+      </div>
+    </div>
+
+    <!-- Team B -->
+    <div class="team-card card-b">
+      <div class="team-card-header">Team B</div>
+      <div class="field">
+        <label>League</label>
+        <select id="leagueB" onchange="updateTeams('B')">
+          <option value="">Select league…</option>
+          <option value="NFL">NFL — National Football League</option>
+          <option value="NBA">NBA — National Basketball Association</option>
+          <option value="MLB">MLB — Major League Baseball</option>
+          <option value="NHL">NHL — National Hockey League</option>
+          <option value="MLS">MLS — Major League Soccer</option>
+          <option value="F1">F1 — Formula 1</option>
+          <option value="NASCAR">NASCAR</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Team</label>
+        <select id="teamB" disabled><option value="">Select league first…</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-row-center">
+    <div class="field field-date">
+      <label>Week starting</label>
+      <input type="date" id="weekStartA">
+    </div>
+  </div>
+
+  <button class="btn-search" id="searchBtnA" onclick="runModeA()">
+    <span id="searchTextA">Find Overlaps →</span>
+  </button>
+</div>
+
+<!-- ── MODE B ── -->
+<div class="mode-panel hidden" id="modeB">
+  <div class="panel-header">
+    <h2>Find all games happening in a US state this week</h2>
+    <p>Select a state and a week — see every NFL, NBA, MLB, NHL, MLS, F1, and NASCAR event</p>
+  </div>
+
+  <div class="form-row-center form-row-b">
+    <div class="field field-state">
+      <label>US State</label>
+      <select id="stateSelect">
+        <option value="">Select a state…</option>
+        <option>Alabama</option><option>Alaska</option><option>Arizona</option>
+        <option>Arkansas</option><option>California</option><option>Colorado</option>
+        <option>Connecticut</option><option>Delaware</option><option>Florida</option>
+        <option>Georgia</option><option>Hawaii</option><option>Idaho</option>
+        <option>Illinois</option><option>Indiana</option><option>Iowa</option>
+        <option>Kansas</option><option>Kentucky</option><option>Louisiana</option>
+        <option>Maine</option><option>Maryland</option><option>Massachusetts</option>
+        <option>Michigan</option><option>Minnesota</option><option>Mississippi</option>
+        <option>Missouri</option><option>Montana</option><option>Nebraska</option>
+        <option>Nevada</option><option>New Hampshire</option><option>New Jersey</option>
+        <option>New Mexico</option><option>New York</option><option>North Carolina</option>
+        <option>North Dakota</option><option>Ohio</option><option>Oklahoma</option>
+        <option>Oregon</option><option>Pennsylvania</option><option>Rhode Island</option>
+        <option>South Carolina</option><option>South Dakota</option><option>Tennessee</option>
+        <option>Texas</option><option>Utah</option><option>Vermont</option>
+        <option>Virginia</option><option>Washington</option><option>West Virginia</option>
+        <option>Wisconsin</option><option>Wyoming</option><option>Washington D.C.</option>
+      </select>
+    </div>
+    <div class="field field-date">
+      <label>Week starting</label>
+      <input type="date" id="weekStartB">
+    </div>
+  </div>
+
+  <button class="btn-search" id="searchBtnB" onclick="runModeB()">
+    <span id="searchTextB">Find All Games →</span>
+  </button>
+</div>
+
+<!-- Results -->
+<div class="results-area" id="resultsArea" style="display:none;">
+  <div class="results-toolbar">
+    <span class="results-heading" id="resultsHeading"></span>
+    <button class="btn-clear" onclick="clearResults()">✕ Clear</button>
+  </div>
+  <div class="results-body" id="resultsBody"></div>
+</div>
+
+<div class="error-box" id="errorBox" style="display:none;"></div>
+
+<script src="renderer.js"></script>
+</body>
+</html>
