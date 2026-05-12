@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sports Overlap Finder</title>
+<style>
+:root {
+  --bg:#0f1117; --bg2:#161b27; --bg3:#1e2535;
+  --border:#2a3148; --border2:#3a4260;
+  --text:#e8eaf6; --text2:#8892b0; --text3:#546080;
+  --a:#4f8ef7; --b:#e05a3a; --g:#3ecf8e; --y:#f5c842;
+  --r:12px; --rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+
+/* ── Header ── */
+.header{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;padding-top:max(14px, env(safe-area-inset-top))}
+.header-logo{font-size:24px;line-height:1}
+.header-title{font-size:17px;font-weight:700}
+.header-sub{font-size:11px;color:var(--text3);margin-top:1px}
+
+/* ── API Key screen ── */
+.setup-screen{padding:24px 16px;display:none}
+.setup-screen.active{display:block}
+.setup-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:20px}
+.setup-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.setup-desc{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.6}
+.setup-desc a{color:var(--a)}
+.input-field{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:13px 14px;color:var(--text);font-size:14px;font-family:monospace;outline:none;margin-bottom:12px;-webkit-appearance:none}
+.input-field:focus{border-color:var(--a)}
+.btn-primary{display:block;width:100%;padding:14px;background:linear-gradient(135deg,#3a6ef5,#1e50d4);border:none;border-radius:var(--rs);color:#fff;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.02em}
+.btn-primary:active{opacity:.85}
+.btn-primary:disabled{opacity:.5}
+.key-saved{font-size:12px;color:var(--g);text-align:center;margin-top:8px;font-weight:600}
+
+/* ── Main app ── */
+.app-screen{display:none}
+.app-screen.active{display:block}
+
+/* ── Tabs ── */
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border)}
+.tab{flex:1;background:none;border:none;border-bottom:2px solid transparent;color:var(--text3);padding:13px 8px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .15s}
+.tab.active{color:var(--text);border-bottom-color:var(--a)}
+.tab-icon{font-size:16px}
+
+/* ── Content panels ── */
+.panel{padding:16px;display:none}
+.panel.active{display:block}
+.panel-header{margin-bottom:20px}
+.panel-header h2{font-size:16px;font-weight:700;margin-bottom:4px}
+.panel-header p{font-size:13px;color:var(--text2)}
+
+/* ── Form ── */
+.team-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.team-label{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
+.card-a .team-label{color:var(--a)} .card-b .team-label{color:var(--b)}
+.field{margin-bottom:11px}
+.field:last-child{margin-bottom:0}
+.field label{display:block;font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+select,input[type=date]{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--rs);padding:12px 14px;color:var(--text);font-size:15px;outline:none;-webkit-appearance:none;appearance:none}
+select:disabled{opacity:.4}
+input[type=date]{color-scheme:dark}
+option{background:var(--bg3)}
+.date-row{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:16px}
+
+/* ── Settings button ── */
+.key-btn{background:none;border:none;color:var(--text3);font-size:12px;padding:4px 0;cursor:pointer;display:flex;align-items:center;gap:5px;margin-bottom:16px}
+.key-btn:active{color:var(--text2)}
+
+/* ── Search button ── */
+.btn-search{display:block;width:100%;padding:15px;background:linear-gradient(135deg,#3a6ef5,#1e50d4);border:none;border-radius:var(--r);color:#fff;font-size:15px;font-weight:700;cursor:pointer;letter-spacing:.02em;margin-bottom:8px}
+.btn-search:active:not(:disabled){opacity:.85}
+.btn-search:disabled{opacity:.5}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:7px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Messages ── */
+.msg{margin:0 16px 12px;padding:12px 14px;border-radius:var(--rs);font-size:13px;display:none;line-height:1.6}
+.msg.err{background:rgba(220,60,60,.13);border:1px solid rgba(220,60,60,.35);color:#ff8080}
+.msg.warn{background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.3);color:var(--y)}
+
+/* ── Results ── */
+.results{padding:0 16px 40px;display:none}
+.results-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.results-heading{font-size:13px;font-weight:700;color:var(--text2);flex:1;margin-right:8px}
+.btn-clear{background:none;border:1px solid var(--border);border-radius:var(--rs);color:var(--text3);padding:6px 12px;font-size:12px;cursor:pointer}
+.stats-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.stat-pill{background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--text2)}
+.stat-pill strong{color:var(--text)}
+.section-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:10px}
+.section-title{padding:11px 14px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.t-overlap{color:var(--y)} .t-a{color:var(--a)} .t-b{color:var(--b)} .t-state{color:var(--g)} .t-sum{color:var(--text2)}
+.game-row{padding:11px 14px;border-bottom:1px solid var(--border);display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.game-row:last-child{border-bottom:none}
+.game-date{font-size:11px;color:var(--text3);white-space:nowrap;min-width:80px;padding-top:2px;font-weight:600}
+.game-main{flex:1}
+.game-matchup{font-weight:600;margin-bottom:2px;font-size:14px}
+.game-sub{font-size:12px;color:var(--text2)}
+.badge{border-radius:4px;padding:2px 7px;font-size:10px;font-weight:800;margin-left:5px;vertical-align:middle}
+.badge-home{background:rgba(62,207,142,.15);color:var(--g)}
+.badge-away{background:rgba(245,200,66,.12);color:var(--y)}
+.no-games{padding:18px 14px;color:var(--text3);font-size:13px;text-align:center}
+.summary-text{padding:13px 14px;font-size:13px;color:var(--text2);line-height:1.7}
+.overlap-loc{font-size:15px;font-weight:700;margin-bottom:3px}
+.overlap-detail{font-size:12px;color:var(--text2);margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.overlap-detail span{display:flex;align-items:flex-start;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.dot-a{background:var(--a)} .dot-b{background:var(--b)}
+.league-header{background:var(--bg3);padding:8px 14px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-logo">🏟</div>
+  <div>
+    <div class="header-title">Sports Overlap Finder</div>
+    <div class="header-sub">NFL · NBA · MLB · NHL · MLS · F1 · NASCAR</div>
+  </div>
+</div>
+
+<!-- Setup screen (shown on first launch) -->
+<div class="setup-screen" id="setupScreen">
+  <div class="setup-card">
+    <div class="setup-title">🔑 Enter your API Key</div>
+    <div class="setup-desc">
+      This app uses the Anthropic Claude AI to look up sports schedules.<br><br>
+      Get a free API key at <a href="#">console.anthropic.com</a> — sign up takes under a minute.
+    </div>
+    <input class="input-field" type="password" id="apiKeyInput"
+           placeholder="sk-ant-api03-..."
+           autocomplete="off" spellcheck="false" autocorrect="off">
+    <button class="btn-primary" onclick="saveApiKey()">Save Key &amp; Continue →</button>
+    <div class="key-saved" id="keySavedMsg" style="display:none">✓ Key saved!</div>
+  </div>
+</div>
+
+<!-- Main app screen -->
+<div class="app-screen" id="appScreen">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('A')"><span class="tab-icon">⚔️</span> Two Teams</button>
+    <button class="tab"        onclick="switchTab('B')"><span class="tab-icon">📍</span> By State</button>
+  </div>
+
+  <!-- Mode A -->
+  <div class="panel active" id="panelA">
+    <div class="panel-header">
+      <h2>Two-team schedule overlap</h2>
+      <p>Find if two teams are in the same city or state this week</p>
+    </div>
+
+    <button class="key-btn" onclick="showSetup()">🔑 Change API key</button>
+
+    <div class="team-card card-a">
+      <div class="team-label">Team A</div>
+      <div class="field"><label>League</label>
+        <select id="lgA" onchange="fillTeams('A')">
+          <option value="">Select league…</option>
+          <option>NFL</option><option>NBA</option><option>MLB</option>
+          <option>NHL</option><option>MLS</option><option>F1</option><option>NASCAR</option>
+        </select>
+      </div>
+      <div class="field"><label>Team</label>
+        <select id="tmA" disabled><option value="">Select league first…</option></select>
+      </div>
+    </div>
+
+    <div class="team-card card-b">
+      <div class="team-label">Team B</div>
+      <div class="field"><label>League</label>
+        <select id="lgB" onchange="fillTeams('B')">
+          <option value="">Select league…</option>
+          <option>NFL</option><option>NBA</option><option>MLB</option>
+          <option>NHL</option><option>MLS</option><option>F1</option><option>NASCAR</option>
+        </select>
+      </div>
+      <div class="field"><label>Team</label>
+        <select id="tmB" disabled><option value="">Select league first…</option></select>
+      </div>
+    </div>
+
+    <div class="date-row">
+      <div class="field" style="margin:0">
+        <label>Week starting</label>
+        <input type="date" id="wkA">
+      </div>
+    </div>
+
+    <button class="btn-search" id="btnA" onclick="runA()">
+      <span id="btnAText">Find Overlaps →</span>
+    </button>
+  </div>
+
+  <!-- Mode B -->
+  <div class="panel" id="panelB">
+    <div class="panel-header">
+      <h2>All games in a state</h2>
+      <p>Every pro sports event across all 7 leagues in one state this week</p>
+    </div>
+
+    <button class="key-btn" onclick="showSetup()">🔑 Change API key</button>
+
+    <div class="team-card" style="margin-bottom:12px">
+      <div class="field" style="margin:0">
+        <label>US State</label>
+        <select id="stateSelect">
+          <option value="">Select a state…</option>
+          <option>Alabama</option><option>Alaska</option><option>Arizona</option><option>Arkansas</option>
+          <option>California</option><option>Colorado</option><option>Connecticut</option><option>Delaware</option>
+          <option>Florida</option><option>Georgia</option><option>Hawaii</option><option>Idaho</option>
+          <option>Illinois</option><option>Indiana</option><option>Iowa</option><option>Kansas</option>
+          <option>Kentucky</option><option>Louisiana</option><option>Maine</option><option>Maryland</option>
+          <option>Massachusetts</option><option>Michigan</option><option>Minnesota</option><option>Mississippi</option>
+          <option>Missouri</option><option>Montana</option><option>Nebraska</option><option>Nevada</option>
+          <option>New Hampshire</option><option>New Jersey</option><option>New Mexico</option><option>New York</option>
+          <option>North Carolina</option><option>North Dakota</option><option>Ohio</option><option>Oklahoma</option>
+          <option>Oregon</option><option>Pennsylvania</option><option>Rhode Island</option><option>South Carolina</option>
+          <option>South Dakota</option><option>Tennessee</option><option>Texas</option><option>Utah</option>
+          <option>Vermont</option><option>Virginia</option><option>Washington</option><option>Washington D.C.</option>
+          <option>West Virginia</option><option>Wisconsin</option><option>Wyoming</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="date-row">
+      <div class="field" style="margin:0">
+        <label>Week starting</label>
+        <input type="date" id="wkB">
+      </div>
+    </div>
+
+    <button class="btn-search" id="btnB" onclick="runB()">
+      <span id="btnBText">Find All Games →</span>
+    </button>
+  </div>
+
+</div><!-- /app-screen -->
+
+<!-- Messages -->
+<div class="msg err" id="errBox"></div>
+<div class="msg warn" id="warnBox"></div>
+
+<!-- Results -->
+<div class="results" id="resultsWrap">
+  <div class="results-toolbar">
+    <span class="results-heading" id="resHeading"></span>
+    <button class="btn-clear" onclick="clearAll()">✕</button>
+  </div>
+  <div id="resBody"></div>
+</div>
+
+<script>
+// ── Callback registry for native bridge ────────────────────────────────────────────
+window.__claudeCallbacks = {};
+
+// ── Teams data ───────────────────────────────────────────────────────────────────────────
+const TEAMS = {
+  NFL:["Arizona Cardinals","Atlanta Falcons","Baltimore Ravens","Buffalo Bills","Carolina Panthers","Chicago Bears","Cincinnati Bengals","Cleveland Browns","Dallas Cowboys","Denver Broncos","Detroit Lions","Green Bay Packers","Houston Texans","Indianapolis Colts","Jacksonville Jaguars","Kansas City Chiefs","Las Vegas Raiders","Los Angeles Chargers","Los Angeles Rams","Miami Dolphins","Minnesota Vikings","New England Patriots","New Orleans Saints","New York Giants","New York Jets","Philadelphia Eagles","Pittsburgh Steelers","San Francisco 49ers","Seattle Seahawks","Tampa Bay Buccaneers","Tennessee Titans","Washington Commanders"],
+  NBA:["Atlanta Hawks","Boston Celtics","Brooklyn Nets","Charlotte Hornets","Chicago Bulls","Cleveland Cavaliers","Dallas Mavericks","Denver Nuggets","Detroit Pistons","Golden State Warriors","Houston Rockets","Indiana Pacers","Los Angeles Clippers","Los Angeles Lakers","Memphis Grizzlies","Miami Heat","Milwaukee Bucks","Minnesota Timberwolves","New Orleans Pelicans","New York Knicks","Oklahoma City Thunder","Orlando Magic","Philadelphia 76ers","Phoenix Suns","Portland Trail Blazers","Sacramento Kings","San Antonio Spurs","Toronto Raptors","Utah Jazz","Washington Wizards"],
+  MLB:["Arizona Diamondbacks","Atlanta Braves","Baltimore Orioles","Boston Red Sox","Chicago Cubs","Chicago White Sox","Cincinnati Reds","Cleveland Guardians","Colorado Rockies","Detroit Tigers","Houston Astros","Kansas City Royals","Los Angeles Angels","Los Angeles Dodgers","Miami Marlins","Milwaukee Brewers","Minnesota Twins","New York Mets","New York Yankees","Oakland Athletics","Philadelphia Phillies","Pittsburgh Pirates","San Diego Padres","San Francisco Giants","Seattle Mariners","St. Louis Cardinals","Tampa Bay Rays","Texas Rangers","Toronto Blue Jays","Washington Nationals"],
+  NHL:["Anaheim Ducks","Boston Bruins","Buffalo Sabres","Calgary Flames","Carolina Hurricanes","Chicago Blackhawks","Colorado Avalanche","Columbus Blue Jackets","Dallas Stars","Detroit Red Wings","Edmonton Oilers","Florida Panthers","Los Angeles Kings","Minnesota Wild","Montreal Canadiens","Nashville Predators","New Jersey Devils","New York Islanders","New York Rangers","Ottawa Senators","Philadelphia Flyers","Pittsburgh Penguins","San Jose Sharks","Seattle Kraken","St. Louis Blues","Tampa Bay Lightning","Toronto Maple Leafs","Utah Hockey Club","Vancouver Canucks","Vegas Golden Knights","Washington Capitals","Winnipeg Jets"],
+  MLS:["Atlanta United","Austin FC","Charlotte FC","Chicago Fire","Colorado Rapids","Columbus Crew","D.C. United","FC Cincinnati","FC Dallas","Houston Dynamo","Inter Miami CF","LA Galaxy","LAFC","Minnesota United","CF Montréal","Nashville SC","New England Revolution","New York City FC","New York Red Bulls","Orlando City","Philadelphia Union","Portland Timbers","Real Salt Lake","San Jose Earthquakes","Seattle Sounders","Sporting Kansas City","St. Louis City SC","Toronto FC","Vancouver Whitecaps"],
+  F1:["Red Bull Racing","Ferrari","Mercedes","McLaren","Aston Martin","Alpine","Williams","RB (AlphaTauri)","Kick Sauber","Haas"],
+  NASCAR:["Hendrick #5 (Kyle Larson)","Hendrick #9 (Chase Elliott)","Hendrick #24 (William Byron)","Hendrick #48 (Alex Bowman)","JGR #11 (Denny Hamlin)","JGR #18 (Christopher Bell)","JGR #19 (Martin Truex Jr.)","Penske #2 (Austin Cindric)","Penske #12 (Ryan Blaney)","Penske #22 (Joey Logano)","RFK #6 (Brad Keselowski)","RFK #17 (Chris Buescher)","Trackhouse #1 (Ross Chastain)","Trackhouse #99 (Daniel Suárez)","23XI #23 (Bubba Wallace)","23XI #45 (Tyler Reddick)","RCR #3 (Austin Dillon)","RCR #8 (Kyle Busch)"]
+};
+
+// ── Init ────────────────────────────────────────────────────────────────────────────────────
+const today = new Date().toISOString().slice(0,10);
+document.getElementById('wkA').value = today;
+document.getElementById('wkB').value = today;
+
+// Check for stored API key via native bridge or localStorage fallback
+function getStoredKey() {
+  if (window.AndroidBridge) return window.AndroidBridge.loadApiKey() || '';
+  return localStorage.getItem('sof_key') || '';
+}
+function storeKey(k) {
+  if (window.AndroidBridge) window.AndroidBridge.saveApiKey(k);
+  localStorage.setItem('sof_key', k);
+}
+
+const storedKey = getStoredKey();
+if (storedKey) {
+  document.getElementById('appScreen').classList.add('active');
+} else {
+  document.getElementById('setupScreen').classList.add('active');
+}
+
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k || !k.startsWith('sk-ant')) {
+    showMsg('err','Please enter a valid Anthropic API key (starts with sk-ant-)'); return;
+  }
+  storeKey(k);
+  document.getElementById('keySavedMsg').style.display = 'block';
+  setTimeout(() => {
+    document.getElementById('setupScreen').classList.remove('active');
+    document.getElementById('appScreen').classList.add('active');
+  }, 800);
+}
+
+function showSetup() {
+  document.getElementById('setupScreen').classList.add('active');
+  document.getElementById('appScreen').classList.remove('active');
+  clearAll();
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────────────
+const allTabs = document.querySelectorAll('.tab');
+function switchTab(m) {
+  document.getElementById('panelA').classList.toggle('active', m==='A');
+  document.getElementById('panelB').classList.toggle('active', m==='B');
+  allTabs[0].classList.toggle('active', m==='A');
+  allTabs[1].classList.toggle('active', m==='B');
+  clearAll();
+}
+
+// ── Teams ─────────────────────────────────────────────────────────────────────────────
+function fillTeams(side) {
+  const lg = document.getElementById('lg'+side).value;
+  const sel = document.getElementById('tm'+side);
+  sel.innerHTML = '';
+  if (!lg) { sel.innerHTML='<option value="">Select league first…</option>'; sel.disabled=true; return; }
+  sel.disabled = false;
+  sel.innerHTML = '<option value="">Select team…</option>';
+  (TEAMS[lg]||[]).forEach(t => { const o=document.createElement('option'); o.value=o.textContent=t; sel.appendChild(o); });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────────────
+function fmtD(d) { return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}); }
+function fmtShort(s) { if(!s) return ''; return new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+function endOf(s) { const d=new Date(s+'T00:00:00'); d.setDate(d.getDate()+6); return d; }
+
+function showMsg(type, msg) {
+  document.getElementById('errBox').style.display='none';
+  document.getElementById('warnBox').style.display='none';
+  const el = document.getElementById(type==='err'?'errBox':'warnBox');
+  el.textContent = msg; el.style.display = 'block';
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function clearAll() {
+  document.getElementById('errBox').style.display='none';
+  document.getElementById('warnBox').style.display='none';
+  document.getElementById('resultsWrap').style.display='none';
+  document.getElementById('resBody').innerHTML='';
+}
+function setLoading(side, on) {
+  const btn=document.getElementById('btn'+side), txt=document.getElementById('btn'+side+'Text');
+  btn.disabled=on;
+  txt.innerHTML=on?'<span class="spinner"></span>Searching…':(side==='A'?'Find Overlaps →':'Find All Games →');
+}
+
+// ── Claude API via native bridge ───────────────────────────────────────────────
+function askClaude(prompt) {
+  return new Promise((resolve, reject) => {
+    const key = getStoredKey();
+    if (!key) { reject(new Error('No API key. Tap "Change API key" to add one.')); return; }
+
+    const callbackId = 'cb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+
+    const timer = setTimeout(() => {
+      delete window.__claudeCallbacks[callbackId];
+      reject(new Error('Request timed out after 60 seconds. Check your connection.'));
+    }, 60000);
+
+    window.__claudeCallbacks[callbackId] = (result) => {
+      clearTimeout(timer);
+      delete window.__claudeCallbacks[callbackId];
+
+      if (!result.success) {
+        reject(new Error(result.error || 'Unknown error'));
+        return;
+      }
+
+      const raw = result.data.trim();
+      const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
+      if (s === -1) { reject(new Error('No JSON in response. Try again.')); return; }
+      try {
+        resolve(JSON.parse(raw.slice(s, e+1)));
+      } catch(err) {
+        reject(new Error('JSON parse error: ' + err.message));
+      }
+    };
+
+    if (window.AndroidBridge) {
+      window.AndroidBridge.callClaude(key, prompt, callbackId);
+    } else {
+      // Fallback for browser testing
+      clearTimeout(timer);
+      delete window.__claudeCallbacks[callbackId];
+      reject(new Error('Native bridge not available. This app must run on Android.'));
+    }
+  });
+}
+
+// ── Mode A ──────────────────────────────────────────────────────────────────────────────
+async function runA() {
+  clearAll();
+  const lgA=document.getElementById('lgA').value, tmA=document.getElementById('tmA').value;
+  const lgB=document.getElementById('lgB').value, tmB=document.getElementById('tmB').value;
+  const wk=document.getElementById('wkA').value;
+  if (!lgA||!tmA) { showMsg('err','Select a league and team for Team A.'); return; }
+  if (!lgB||!tmB) { showMsg('err','Select a league and team for Team B.'); return; }
+  if (!wk)        { showMsg('err','Select a week start date.'); return; }
+
+  const start=new Date(wk+'T00:00:00'), end=endOf(wk);
+  setLoading('A',true);
+
+  const prompt=`You are a sports schedule expert with detailed knowledge of all team schedules up to 2026.
+
+Team A: ${tmA} (${lgA})
+Team B: ${tmB} (${lgB})
+Week: ${fmtD(start)} through ${fmtD(end)}
+Today: ${fmtD(new Date())}
+
+List EVERY game each team has this 7-day window. Then check if any games occur in the same CITY or same US STATE.
+
+Reply ONLY with valid JSON, no markdown, no backticks:
+{"teamA":{"name":"${tmA}","league":"${lgA}","games":[{"date":"YYYY-MM-DD","opponent":"","homeAway":"home","city":"","state":"","venue":""}]},"teamB":{"name":"${tmB}","league":"${lgB}","games":[{"date":"YYYY-MM-DD","opponent":"","homeAway":"home","city":"","state":"","venue":""}]},"overlaps":[{"type":"city","location":"","dateNote":"","teamAGame":"","teamBGame":""}],"summary":"","dataNote":""}`;
+
+  try {
+    const r = await askClaude(prompt);
+    if (!(r.teamA?.games?.length) && !(r.teamB?.games?.length)) {
+      showMsg('warn','Claude returned 0 games for both teams. Schedules for this date range may not be available yet.');
+    }
+    renderA(r, tmA, lgA, tmB, lgB, start, end);
+  } catch(e) { showMsg('err', e.message); }
+  finally { setLoading('A',false); }
+}
+
+function renderA(r, tA, lA, tB, lB, start, end) {
+  document.getElementById('resHeading').textContent = `${tA} vs ${tB} · ${fmtD(start).slice(0,-6)}`;
+  const gA=r.teamA?.games||[], gB=r.teamB?.games||[], ov=r.overlaps||[];
+  let h='';
+  h+=`<div class="stats-bar">
+    <div class="stat-pill"><strong>${gA.length}</strong> ${tA.split(' ').slice(-1)[0]}</div>
+    <div class="stat-pill"><strong>${gB.length}</strong> ${tB.split(' ').slice(-1)[0]}</div>
+    <div class="stat-pill"><strong style="color:${ov.length?'var(--y)':'inherit'}">${ov.length}</strong> overlap${ov.length!==1?'s':''}</div>
+  </div>`;
+
+  h+=`<div class="section-card"><div class="section-title t-overlap">🔥 ${ov.length?'Overlaps Found':'No Overlaps Found'}</div>`;
+  if (ov.length) {
+    ov.forEach(o=>{
+      h+=`<div class="game-row">
+        <div class="game-date">${o.type==='city'?'🏙 City':'🗺 State'}</div>
+        <div class="game-main">
+          <div class="overlap-loc">${o.location}</div>
+          <div class="game-sub">${o.dateNote||''}</div>
+          <div class="overlap-detail">
+            <span><span class="dot dot-a"></span>${o.teamAGame||''}</span>
+            <span><span class="dot dot-b"></span>${o.teamBGame||''}</span>
+          </div>
+        </div></div>`;
+    });
+  } else h+=`<div class="no-games">No overlaps found this week.</div>`;
+  h+=`</div>`;
+
+  const renderTeam=(games,label,cls,icon)=>{
+    let t=`<div class="section-card"><div class="section-title ${cls}">${icon} ${label}</div>`;
+    if(games.length){
+      games.forEach(g=>{
+        const ha=g.homeAway==='home';
+        t+=`<div class="game-row">
+          <div class="game-date">${fmtShort(g.date)}</div>
+          <div class="game-main">
+            <div class="game-matchup">${ha?'vs':'@'} ${g.opponent}<span class="badge ${ha?'badge-home':'badge-away'}">${ha?'HOME':'AWAY'}</span></div>
+            <div class="game-sub">${[g.venue,g.city&&g.state?g.city+', '+g.state:''].filter(Boolean).join(' · ')}</div>
+          </div></div>`;
+      });
+    } else t+=`<div class="no-games">No games this week.</div>`;
+    return t+`</div>`;
+  };
+  h+=renderTeam(gA, `${tA} — ${lA}`, 't-a', '🔵');
+  h+=renderTeam(gB, `${tB} — ${lB}`, 't-b', '🔴');
+  if(r.summary) h+=`<div class="section-card"><div class="section-title t-sum">📋 Summary</div><div class="summary-text">${r.summary}</div></div>`;
+
+  document.getElementById('resBody').innerHTML=h;
+  document.getElementById('resultsWrap').style.display='block';
+  document.getElementById('resultsWrap').scrollIntoView({behavior:'smooth'});
+}
+
+// ── Mode B ──────────────────────────────────────────────────────────────────────────────
+async function runB() {
+  clearAll();
+  const state=document.getElementById('stateSelect').value;
+  const wk=document.getElementById('wkB').value;
+  if (!state) { showMsg('err','Select a state.'); return; }
+  if (!wk)    { showMsg('err','Select a week start date.'); return; }
+
+  const start=new Date(wk+'T00:00:00'), end=endOf(wk);
+  setLoading('B',true);
+
+  const prompt=`You are a sports schedule expert. List every professional sports game played IN ${state} during the week below.
+Week: ${fmtD(start)} through ${fmtD(end)}. Today: ${fmtD(new Date())}
+Leagues: NFL, NBA, MLB, NHL, MLS, F1, NASCAR.
+Reply ONLY with valid JSON, no markdown:
+{"state":"${state}","totalEvents":0,"byLeague":{"NFL":[],"NBA":[],"MLB":[],"NHL":[],"MLS":[],"F1":[],"NASCAR":[]},"summary":""}
+Each event: {"date":"YYYY-MM-DD","homeTeam":"","awayTeam":"","venue":"","city":"","time":""}`;
+
+  try {
+    const r = await askClaude(prompt);
+    renderB(r, state, start, end);
+  } catch(e) { showMsg('err', e.message); }
+  finally { setLoading('B',false); }
+}
+
+const LG_ICON={NFL:'🏈',NBA:'🏀',MLB:'⚾',NHL:'🏒',MLS:'⚽',F1:'🏎',NASCAR:'🏁'};
+function renderB(r, state, start, end) {
+  document.getElementById('resHeading').textContent = `${state} · ${fmtD(start).slice(0,-6)}`;
+  const leagues=r.byLeague||{};
+  const total=Object.values(leagues).reduce((s,a)=>s+(a||[]).length,0);
+  let h=`<div class="stats-bar"><div class="stat-pill"><strong>${total}</strong> events</div></div>`;
+  h+=`<div class="section-card"><div class="section-title t-state">📍 ${state}</div>`;
+  if (!total) {
+    h+=`<div class="no-games">No pro sports events found in ${state} this week.</div>`;
+  } else {
+    Object.entries(leagues).forEach(([lg,evs])=>{
+      if(!evs||!evs.length) return;
+      h+=`<div class="league-header">${LG_ICON[lg]||'🏟'} ${lg} — ${evs.length}</div>`;
+      evs.forEach(ev=>{
+        h+=`<div class="game-row">
+          <div class="game-date">${fmtShort(ev.date)}${ev.time?`<br><span style="font-size:10px;color:var(--text3)">${ev.time}</span>`:''}</div>
+          <div class="game-main">
+            <div class="game-matchup">${ev.awayTeam||'TBD'} @ ${ev.homeTeam||'TBD'}</div>
+            <div class="game-sub">${[ev.venue,ev.city].filter(Boolean).join(' · ')}</div>
+          </div></div>`;
+      });
+    });
+  }
+  h+=`</div>`;
+  if(r.summary) h+=`<div class="section-card"><div class="section-title t-sum">📋 Summary</div><div class="summary-text">${r.summary}</div></div>`;
+  document.getElementById('resBody').innerHTML=h;
+  document.getElementById('resultsWrap').style.display='block';
+  document.getElementById('resultsWrap').scrollIntoView({behavior:'smooth'});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Guide — Sports Overlap Finder for Android</title>
+<style>
+:root {
+  --bg: #0f1117; --bg2: #161b27; --bg3: #1e2535; --bg4: #252e42;
+  --border: #2a3148; --text: #e8eaf6; --text2: #8892b0; --text3: #546080;
+  --a: #4f8ef7; --g: #3ecf8e; --y: #f5c842; --r: #e05a3a; --pu: #a78bfa;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.6; }
+
+/* ── Layout ── */
+.sidebar { position: fixed; top: 0; left: 0; width: 240px; height: 100vh; background: var(--bg2); border-right: 1px solid var(--border); overflow-y: auto; padding: 24px 0; z-index: 10; }
+.main { margin-left: 240px; max-width: 860px; padding: 48px 48px 80px; }
+@media (max-width: 768px) { .sidebar { display: none; } .main { margin-left: 0; padding: 24px 20px 60px; } }
+
+/* ── Sidebar ── */
+.sidebar-title { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); padding: 0 20px 12px; }
+.nav-item { display: block; padding: 7px 20px; font-size: 13px; color: var(--text2); text-decoration: none; border-left: 2px solid transparent; transition: all .15s; }
+.nav-item:hover { color: var(--text); background: var(--bg3); }
+.nav-item.active { color: var(--a); border-left-color: var(--a); background: rgba(79,142,247,.06); }
+.nav-section { font-size: 10px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; padding: 16px 20px 4px; }
+
+/* ── Header ── */
+.page-header { margin-bottom: 40px; padding-bottom: 32px; border-bottom: 1px solid var(--border); }
+.page-tag { display: inline-block; background: rgba(79,142,247,.12); color: var(--a); border: 1px solid rgba(79,142,247,.25); border-radius: 20px; padding: 3px 12px; font-size: 12px; font-weight: 600; margin-bottom: 14px; }
+.page-title { font-size: 32px; font-weight: 800; line-height: 1.2; margin-bottom: 12px; letter-spacing: -.02em; }
+.page-sub { font-size: 16px; color: var(--text2); }
+.time-badges { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.time-badge { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 13px; color: var(--text2); display: flex; align-items: center; gap: 7px; }
+.time-badge strong { color: var(--text); }
+
+/* ── Sections ── */
+.section { margin-bottom: 56px; scroll-margin-top: 24px; }
+.section-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 800; margin-right: 10px; flex-shrink: 0; }
+.section-header { display: flex; align-items: center; margin-bottom: 6px; }
+.section-title { font-size: 22px; font-weight: 700; }
+.section-desc { font-size: 14px; color: var(--text2); margin-bottom: 24px; margin-left: 38px; }
+
+/* ── Steps ── */
+.steps { display: flex; flex-direction: column; gap: 2px; }
+.step { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.step-header { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px; cursor: pointer; }
+.step-num { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+.step-title { font-size: 15px; font-weight: 600; flex: 1; }
+.step-badge { font-size: 11px; border-radius: 6px; padding: 2px 8px; font-weight: 600; flex-shrink: 0; margin-top: 3px; }
+.step-body { padding: 0 20px 18px 60px; font-size: 14px; color: var(--text2); line-height: 1.7; }
+.step-body p { margin-bottom: 10px; }
+.step-body p:last-child { margin-bottom: 0; }
+
+/* Colors per section */
+.s1 .step-num { background: rgba(79,142,247,.15); color: var(--a); }
+.s2 .step-num { background: rgba(62,207,142,.15); color: var(--g); }
+.s3 .step-num { background: rgba(245,200,66,.15); color: var(--y); }
+.s4 .step-num { background: rgba(167,139,250,.15); color: var(--pu); }
+.s5 .step-num { background: rgba(224,90,58,.15); color: var(--r); }
+
+.s1 .section-num { background: rgba(79,142,247,.15); color: var(--a); }
+.s2 .section-num { background: rgba(62,207,142,.15); color: var(--g); }
+.s3 .section-num { background: rgba(245,200,66,.15); color: var(--y); }
+.s4 .section-num { background: rgba(167,139,250,.15); color: var(--pu); }
+.s5 .section-num { background: rgba(224,90,58,.15); color: var(--r); }
+
+/* ── Code ── */
+pre, code { font-family: 'SF Mono', 'Fira Code', Consolas, monospace; }
+.code-block { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 12px 0; }
+.code-label { background: var(--bg4); padding: 7px 14px; font-size: 11px; color: var(--text3); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.code-label span { color: var(--text2); }
+pre { padding: 16px; font-size: 13px; color: var(--g); overflow-x: auto; line-height: 1.6; }
+code { background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 13px; color: var(--g); }
+
+/* ── UI Mockups ── */
+.ui-mockup { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin: 12px 0; font-size: 13px; }
+.ui-mockup-title { font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+.ui-path { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ui-menu { background: var(--bg4); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; font-size: 13px; color: var(--text); font-weight: 500; }
+.ui-arrow { color: var(--text3); font-size: 14px; }
+.ui-action { background: rgba(79,142,247,.12); border: 1px solid rgba(79,142,247,.25); border-radius: 6px; padding: 5px 12px; font-size: 13px; color: var(--a); font-weight: 600; }
+
+/* ── Callouts ── */
+.callout { border-radius: 10px; padding: 14px 16px; margin: 14px 0; font-size: 14px; line-height: 1.65; display: flex; gap: 12px; align-items: flex-start; }
+.callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.callout-body { flex: 1; }
+.callout-body strong { display: block; font-weight: 700; margin-bottom: 3px; font-size: 14px; }
+.callout.info { background: rgba(79,142,247,.08); border: 1px solid rgba(79,142,247,.2); color: #93b4f5; }
+.callout.info strong { color: var(--a); }
+.callout.warn { background: rgba(245,200,66,.08); border: 1px solid rgba(245,200,66,.2); color: #e8d88a; }
+.callout.warn strong { color: var(--y); }
+.callout.success { background: rgba(62,207,142,.08); border: 1px solid rgba(62,207,142,.2); color: #7dcfab; }
+.callout.success strong { color: var(--g); }
+.callout.danger { background: rgba(224,90,58,.08); border: 1px solid rgba(224,90,58,.2); color: #e8907a; }
+.callout.danger strong { color: var(--r); }
+
+/* ── Table ── */
+.info-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+.info-table th { background: var(--bg3); border: 1px solid var(--border); padding: 9px 14px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; }
+.info-table td { border: 1px solid var(--border); padding: 9px 14px; color: var(--text2); }
+.info-table tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+.info-table td:first-child { color: var(--text); font-weight: 500; }
+
+/* ── Progress tracker ── */
+.progress-track { display: flex; gap: 0; margin-bottom: 32px; }
+.prog-step { flex: 1; padding: 12px 8px; background: var(--bg2); border: 1px solid var(--border); text-align: center; font-size: 11px; font-weight: 700; color: var(--text3); position: relative; }
+.prog-step:first-child { border-radius: 8px 0 0 8px; }
+.prog-step:last-child { border-radius: 0 8px 8px 0; }
+.prog-step.done { background: rgba(62,207,142,.08); border-color: rgba(62,207,142,.25); color: var(--g); }
+.prog-num { font-size: 16px; font-weight: 800; display: block; margin-bottom: 2px; }
+
+/* ── Divider ── */
+hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+a { color: var(--a); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.highlight { color: var(--y); font-weight: 600; }
+.file-path { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; font-family: monospace; font-size: 12px; color: var(--g); }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="sidebar-title">Build Guide</div>
+  <div class="nav-section">Getting Started</div>
+  <a class="nav-item" href="#overview">Overview</a>
+  <a class="nav-item" href="#requirements">Requirements</a>
+  <div class="nav-section">Installation</div>
+  <a class="nav-item" href="#step1">1. Install Android Studio</a>
+  <a class="nav-item" href="#step2">2. Open the Project</a>
+  <a class="nav-item" href="#step3">3. Gradle Sync</a>
+  <div class="nav-section">Building</div>
+  <a class="nav-item" href="#step4">4. Build the APK</a>
+  <a class="nav-item" href="#step5">5. Install on Phone</a>
+  <div class="nav-section">Using the App</div>
+  <a class="nav-item" href="#firstlaunch">First Launch</a>
+  <a class="nav-item" href="#apikey">Getting an API Key</a>
+  <div class="nav-section">Help</div>
+  <a class="nav-item" href="#troubleshoot">Troubleshooting</a>
+  <a class="nav-item" href="#faq">FAQ</a>
+</nav>
+
+<!-- Main content -->
+<div class="main">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-tag">📱 Android Build Guide</div>
+    <div class="page-title">Sports Overlap Finder</div>
+    <div class="page-sub">Complete step-by-step guide to building and installing the Android app from source code.</div>
+    <div class="time-badges">
+      <div class="time-badge">⏱ <strong>~20 min</strong> total (first time)</div>
+      <div class="time-badge">💾 <strong>~2 GB</strong> disk space needed</div>
+      <div class="time-badge">🌐 <strong>Internet</strong> required for setup</div>
+      <div class="time-badge">💻 <strong>Windows, Mac, or Linux</strong></div>
+    </div>
+  </div>
+
+  <!-- Overview -->
+  <div class="section" id="overview">
+    <div class="progress-track">
+      <div class="prog-step done"><span class="prog-num">1</span>Install</div>
+      <div class="prog-step done"><span class="prog-num">2</span>Open</div>
+      <div class="prog-step done"><span class="prog-num">3</span>Sync</div>
+      <div class="prog-step done"><span class="prog-num">4</span>Build</div>
+      <div class="prog-step done"><span class="prog-num">5</span>Install</div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-icon">ℹ️</div>
+      <div class="callout-body">
+        <strong>What you're building</strong>
+        A native Android app that uses Claude AI to look up sports schedules across NFL, NBA, MLB, NHL, MLS, F1, and NASCAR. You will end up with an <code>.apk</code> file that installs directly on any Android phone (Android 7.0 or newer).
+      </div>
+    </div>
+  </div>
+
+  <!-- Requirements -->
+  <div class="section" id="requirements">
+    <div class="section-header">
+      <span class="section-num" style="background:rgba(79,142,247,.15);color:var(--a)">✓</span>
+      <div class="section-title">Requirements</div>
+    </div>
+    <div class="section-desc">Make sure you have these before starting.</div>
+
+    <table class="info-table">
+      <tr><th>Requirement</th><th>Details</th><th>Where to get it</th></tr>
+      <tr>
+        <td>Android Studio</td>
+        <td>Free IDE from Google — includes everything you need</td>
+        <td><a href="https://developer.android.com/studio" target="_blank">developer.android.com/studio</a></td>
+      </tr>
+      <tr>
+        <td>Disk space</td>
+        <td>~2 GB for Android Studio + SDK + project dependencies</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Internet connection</td>
+        <td>Required during first build to download ~500 MB of dependencies</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Anthropic API key</td>
+        <td>Free to create — used to query sports schedules via Claude AI</td>
+        <td><a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></td>
+      </tr>
+      <tr>
+        <td>Android phone (optional)</td>
+        <td>Android 7.0+ to install the app. Can also use a built-in emulator.</td>
+        <td>—</td>
+      </tr>
+    </table>
+  </div>
+
+  <hr>
+
+  <!-- STEP 1 -->
+  <div class="section s1" id="step1">
+    <div class="section-header">
+      <span class="section-num">1</span>
+      <div class="section-title">Install Android Studio</div>
+    </div>
+    <div class="section-desc">Android Studio is Google's free IDE. It includes Java, Kotlin, the Android SDK, and an emulator — everything needed to build and run the app.</div>
+
+    <div class="steps">
+      <div class="step s1">
+        <div class="step-header">
+          <div class="step-num">A</div>
+          <div class="step-title">Download Android Studio</div>
+          <div class="step-badge" style="background:rgba(79,142,247,.12);color:var(--a)">~1 GB</div>
+        </div>
+        <div class="step-body">
+          <p>Go to <a href="https://developer.android.com/studio" target="_blank"><strong>developer.android.com/studio</strong></a> and click the big green <strong>Download Android Studio</strong> button. It will auto-detect your operating system.</p>
+          <table class="info-table">
+            <tr><th>OS</th><th>File you'll download</th><th>Size</th></tr>
+            <tr><td>Windows</td><td>android-studio-xxx-windows.exe</td><td>~1 GB</td></tr>
+            <tr><td>macOS (Intel)</td><td>android-studio-xxx-mac.dmg</td><td>~1 GB</td></tr>
+            <tr><td>macOS (Apple Silicon)</td><td>android-studio-xxx-mac_arm.dmg</td><td>~1 GB</td></tr>
+            <tr><td>Linux</td><td>android-studio-xxx-linux.tar.gz</td><td>~1 GB</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="step s1">
+        <div class="step-header">
+          <div class="step-num">B</div>
+          <div class="step-title">Run the installer</div>
+        </div>
+        <div class="step-body">
+          <p><strong>Windows:</strong> Double-click the <code>.exe</code> file. Click through the installer — all defaults are fine. When prompted about the Android SDK location, keep the default (<code>C:\Users\YOU\AppData\Local\Android\Sdk</code>).</p>
+          <p><strong>macOS:</strong> Open the <code>.dmg</code>, drag <strong>Android Studio</strong> into your Applications folder. On first launch, macOS may warn about an unverified developer — go to System Settings → Privacy &amp; Security → click <strong>Open Anyway</strong>.</p>
+          <p><strong>Linux:</strong> Extract the <code>.tar.gz</code> to a folder like <code>~/android-studio</code>, then run <code>bin/studio.sh</code>.</p>
+        </div>
+      </div>
+
+      <div class="step s1">
+        <div class="step-header">
+          <div class="step-num">C</div>
+          <div class="step-title">Complete the Setup Wizard</div>
+          <div class="step-badge" style="background:rgba(79,142,247,.12);color:var(--a)">~5 min</div>
+        </div>
+        <div class="step-body">
+          <p>On first launch, Android Studio runs a setup wizard:</p>
+          <p>1. Welcome screen — click <strong>Next</strong></p>
+          <p>2. Install Type — choose <strong>Standard</strong> (recommended), click <strong>Next</strong></p>
+          <p>3. Select UI Theme — pick whichever you prefer, click <strong>Next</strong></p>
+          <p>4. Verify Settings — click <strong>Next</strong></p>
+          <p>5. License Agreement — accept all licenses, click <strong>Finish</strong></p>
+          <p>The wizard downloads the Android SDK (~500 MB). Wait for it to complete — this is the longest step.</p>
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-body">
+              <strong>Don't skip the SDK download</strong>
+              The SDK is required to build Android apps. If the download fails (slow internet), close and re-open Android Studio — it will resume.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="section s2" id="step2">
+    <div class="section-header">
+      <span class="section-num">2</span>
+      <div class="section-title">Open the Project</div>
+    </div>
+    <div class="section-desc">Extract the ZIP you downloaded and open it in Android Studio.</div>
+
+    <div class="steps">
+      <div class="step s2">
+        <div class="step-header">
+          <div class="step-num">A</div>
+          <div class="step-title">Extract the ZIP file</div>
+        </div>
+        <div class="step-body">
+          <p>Find the file you downloaded: <code>SportsOverlapFinder-Android.zip</code></p>
+          <p><strong>Windows:</strong> Right-click → <strong>Extract All…</strong> → choose a location like your Desktop or Documents folder.</p>
+          <p><strong>macOS:</strong> Double-click the ZIP — it extracts automatically next to the ZIP file.</p>
+          <p>You should end up with a folder called <code>SportsOverlapAndroid</code> containing files like <code>build.gradle</code>, <code>settings.gradle</code>, and an <code>app/</code> subfolder.</p>
+          <div class="callout info">
+            <div class="callout-icon">📁</div>
+            <div class="callout-body">
+              <strong>Important:</strong> Keep the folder somewhere permanent — Android Studio references it by path. Don't move it after opening.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step s2">
+        <div class="step-header">
+          <div class="step-num">B</div>
+          <div class="step-title">Open the project in Android Studio</div>
+        </div>
+        <div class="step-body">
+          <p>In Android Studio, on the Welcome screen:</p>
+          <div class="ui-mockup">
+            <div class="ui-mockup-title">Android Studio — Welcome Screen</div>
+            <div class="ui-path">
+              <div class="ui-action">Open</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">Browse to the <code>SportsOverlapAndroid</code> folder</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-action">OK</div>
+            </div>
+          </div>
+          <p>Or if Android Studio is already open:</p>
+          <div class="ui-mockup">
+            <div class="ui-mockup-title">Menu path</div>
+            <div class="ui-path">
+              <div class="ui-menu">File</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">Open…</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">Select <code>SportsOverlapAndroid</code> folder</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-action">OK</div>
+            </div>
+          </div>
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-body">
+              <strong>Select the right folder</strong>
+              Open the <strong>SportsOverlapAndroid</strong> folder itself — not a file inside it, and not the parent folder. The correct folder contains <code>build.gradle</code> and <code>settings.gradle</code> at its root.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step s2">
+        <div class="step-header">
+          <div class="step-num">C</div>
+          <div class="step-title">Trust the project (if asked)</div>
+        </div>
+        <div class="step-body">
+          <p>Android Studio may show a dialog: <em>"Do you trust the authors of this project?"</em></p>
+          <p>Click <strong>Trust Project</strong>. This is expected for any project opened from outside Android Studio's own templates.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="section s3" id="step3">
+    <div class="section-header">
+      <span class="section-num">3</span>
+      <div class="section-title">Wait for Gradle Sync</div>
+    </div>
+    <div class="section-desc">Gradle is the build system. When you first open the project it downloads all dependencies — this can take several minutes.</div>
+
+    <div class="steps">
+      <div class="step s3">
+        <div class="step-header">
+          <div class="step-num">A</div>
+          <div class="step-title">Watch the sync progress bar</div>
+          <div class="step-badge" style="background:rgba(245,200,66,.12);color:var(--y)">3–10 min</div>
+        </div>
+        <div class="step-body">
+          <p>At the bottom of the Android Studio window you'll see a progress bar and text like <em>"Gradle: Syncing project…"</em> or <em>"Downloading…"</em>. Wait until this completes.</p>
+          <p>The first sync downloads ~300–500 MB including Kotlin, Android libraries, and OkHttp. Subsequent syncs are instant.</p>
+          <div class="callout success">
+            <div class="callout-icon">✅</div>
+            <div class="callout-body">
+              <strong>Sync succeeded</strong>
+              You'll see <em>"Gradle sync finished"</em> in the bottom status bar. The project tree on the left will show all files.
+            </div>
+          </div>
+          <div class="callout danger">
+            <div class="callout-icon">❌</div>
+            <div class="callout-body">
+              <strong>Sync failed?</strong>
+              Check the <strong>Build</strong> panel at the bottom for the error. Common fixes are listed in the <a href="#troubleshoot">Troubleshooting</a> section below.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step s3">
+        <div class="step-header">
+          <div class="step-num">B</div>
+          <div class="step-title">Check the SDK is correct (if sync fails)</div>
+        </div>
+        <div class="step-body">
+          <p>If you see an error like <em>"Installed Build Tools revision 34.0.0 is corrupted"</em> or <em>"SDK not found"</em>:</p>
+          <div class="ui-mockup">
+            <div class="ui-mockup-title">Install missing SDK</div>
+            <div class="ui-path">
+              <div class="ui-menu">Tools</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">SDK Manager</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">SDK Platforms tab</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">Check ✓ Android 14 (API 34)</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-action">Apply</div>
+            </div>
+          </div>
+          <p>Then re-sync: <strong>File → Sync Project with Gradle Files</strong></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="section s4" id="step4">
+    <div class="section-header">
+      <span class="section-num">4</span>
+      <div class="section-title">Build the APK</div>
+    </div>
+    <div class="section-desc">An APK is the Android app installer file — like an .exe for Windows but for Android.</div>
+
+    <div class="steps">
+      <div class="step s4">
+        <div class="step-header">
+          <div class="step-num">A</div>
+          <div class="step-title">Build the debug APK</div>
+          <div class="step-badge" style="background:rgba(167,139,250,.12);color:var(--pu)">1–2 min</div>
+        </div>
+        <div class="step-body">
+          <div class="ui-mockup">
+            <div class="ui-mockup-title">Menu path</div>
+            <div class="ui-path">
+              <div class="ui-menu">Build</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">Build Bundle(s) / APK(s)</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-action">Build APK(s)</div>
+            </div>
+          </div>
+          <p>Watch the <strong>Build</strong> panel at the bottom. When it finishes you'll see:</p>
+          <div class="code-block">
+            <div class="code-label">Build Output</div>
+            <pre>BUILD SUCCESSFUL in 45s
+1 actionable task: 1 executed</pre>
+          </div>
+          <p>A notification will pop up at the bottom right: <em>"APK(s) generated successfully"</em></p>
+        </div>
+      </div>
+
+      <div class="step s4">
+        <div class="step-header">
+          <div class="step-num">B</div>
+          <div class="step-title">Find the APK file</div>
+        </div>
+        <div class="step-body">
+          <p>Click <strong>"locate"</strong> in the success notification, or navigate manually to:</p>
+          <div class="code-block">
+            <div class="code-label">Windows</div>
+            <pre>SportsOverlapAndroid\app\build\outputs\apk\debug\app-debug.apk</pre>
+          </div>
+          <div class="code-block">
+            <div class="code-label">macOS / Linux</div>
+            <pre>SportsOverlapAndroid/app/build/outputs/apk/debug/app-debug.apk</pre>
+          </div>
+          <p>This <code>app-debug.apk</code> file is your finished app — about 5–10 MB. This is what you'll install on your phone.</p>
+        </div>
+      </div>
+
+      <div class="step s4">
+        <div class="step-header">
+          <div class="step-num">C</div>
+          <div class="step-title">Optional: Test on the built-in emulator</div>
+        </div>
+        <div class="step-body">
+          <p>If you want to try the app before putting it on your phone:</p>
+          <div class="ui-mockup">
+            <div class="ui-mockup-title">Create a virtual device</div>
+            <div class="ui-path">
+              <div class="ui-menu">Tools</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-menu">Device Manager</div>
+              <div class="ui-arrow">→</div>
+              <div class="ui-action">+ Create Device</div>
+            </div>
+          </div>
+          <p>Choose <strong>Pixel 7</strong> → <strong>Next</strong> → select <strong>API 34</strong> (download if needed) → <strong>Finish</strong>.</p>
+          <p>Then click the green <strong>▶ Run</strong> button in the toolbar. The emulator launches and the app installs automatically.</p>
+          <div class="callout warn">
+            <div class="callout-icon">⚠️</div>
+            <div class="callout-body">
+              <strong>Emulator requires virtualization</strong>
+              If the emulator is very slow or won't start, enable Intel VT-x or AMD-V in your computer's BIOS settings. Alternatively, just skip to installing on your real phone.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="section s5" id="step5">
+    <div class="section-header">
+      <span class="section-num">5</span>
+      <div class="section-title">Install on Your Android Phone</div>
+    </div>
+    <div class="section-desc">Two methods — pick whichever is easier.</div>
+
+    <div class="steps">
+      <div class="step s5">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(224,90,58,.15);color:var(--r)">①</div>
+          <div class="step-title">Method 1 — Transfer the APK file (easiest)</div>
+          <div class="step-badge" style="background:rgba(62,207,142,.12);color:var(--g)">Recommended</div>
+        </div>
+        <div class="step-body">
+          <p><strong>Step 1:</strong> Copy the <code>app-debug.apk</code> to your phone. Options:</p>
+          <p>• Email it to yourself and open the attachment on your phone<br>
+             • Upload to Google Drive and download on your phone<br>
+             • Connect via USB cable and drag the file to your phone's storage<br>
+             • Use a cloud service like Dropbox or OneDrive</p>
+
+          <p><strong>Step 2:</strong> On your phone, open the APK file (from your Downloads folder or wherever you saved it). Your phone will ask to install it.</p>
+
+          <p><strong>Step 3:</strong> You will see a warning: <em>"For your security, your phone is not allowed to install unknown apps from this source."</em> This is normal for any app not from the Play Store.</p>
+
+          <p>Tap <strong>Settings</strong> in that dialog (or go to <strong>Settings → Apps → Special app access → Install unknown apps</strong>), find your file manager or browser, and toggle <strong>"Allow from this source"</strong> ON.</p>
+
+          <p><strong>Step 4:</strong> Go back and tap <strong>Install</strong>. The app installs in seconds.</p>
+
+          <div class="callout info">
+            <div class="callout-icon">ℹ️</div>
+            <div class="callout-body">
+              <strong>Why does Android warn about unknown sources?</strong>
+              Android only trusts apps from the Play Store by default. Since this is a custom-built app, you're installing it as a "sideload." This is completely safe for apps you build yourself — the warning is just a security reminder.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="step s5">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(224,90,58,.15);color:var(--r)">②</div>
+          <div class="step-title">Method 2 — Install via USB (developer method)</div>
+        </div>
+        <div class="step-body">
+          <p><strong>Step 1 — Enable Developer Options on your phone:</strong></p>
+          <p>Go to <strong>Settings → About phone → Software information</strong> and tap <strong>Build number</strong> seven times until you see <em>"You are now a developer!"</em></p>
+
+          <p><strong>Step 2 — Enable USB Debugging:</strong></p>
+          <p>Go to <strong>Settings → Developer options</strong> and turn on <strong>USB Debugging</strong>.</p>
+
+          <p><strong>Step 3 — Connect and install:</strong></p>
+          <p>Connect your phone to your computer with a USB cable. On your phone, tap <strong>Allow</strong> when asked to trust the computer.</p>
+
+          <div class="code-block">
+            <div class="code-label">Terminal / Command Prompt</div>
+            <pre>adb install app/build/outputs/apk/debug/app-debug.apk</pre>
+          </div>
+
+          <p>Or just click the <strong>▶ Run</strong> button in Android Studio — it will detect your phone and install directly.</p>
+
+          <div class="callout info">
+            <div class="callout-icon">ℹ️</div>
+            <div class="callout-body">
+              <strong>adb not found?</strong>
+              ADB (Android Debug Bridge) is bundled with Android Studio. Add it to your PATH:<br>
+              Windows: <code>C:\Users\YOU\AppData\Local\Android\Sdk\platform-tools</code><br>
+              macOS/Linux: <code>~/Library/Android/sdk/platform-tools</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- First Launch -->
+  <div class="section" id="firstlaunch">
+    <div class="section-header">
+      <span class="section-num" style="background:rgba(62,207,142,.15);color:var(--g)">🚀</span>
+      <div class="section-title">First Launch</div>
+    </div>
+    <div class="section-desc">What to expect when you open the app for the first time.</div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(62,207,142,.15);color:var(--g)">1</div>
+          <div class="step-title">API Key Screen</div>
+        </div>
+        <div class="step-body">
+          <p>The app opens to a setup screen asking for your Anthropic API key. This is required — the app calls Claude AI to look up sports schedules.</p>
+          <p>Paste your key (it starts with <code>sk-ant-api03-</code>) and tap <strong>Save Key &amp; Continue →</strong></p>
+          <p>The key is stored securely in Android's SharedPreferences — it stays on your device and is only sent to <code>api.anthropic.com</code> over HTTPS.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(62,207,142,.15);color:var(--g)">2</div>
+          <div class="step-title">Main App — Two Modes</div>
+        </div>
+        <div class="step-body">
+          <p><strong>⚔️ Mode A — Two Teams:</strong> Select a league and team for Team A, same for Team B, pick a week, and tap <em>Find Overlaps</em>. The app shows all games for both teams and highlights any days where both teams are in the same city or state.</p>
+          <p><strong>📍 Mode B — By State:</strong> Choose any US state and a week. The app lists every professional sports event happening in that state across all 7 leagues.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(62,207,142,.15);color:var(--g)">3</div>
+          <div class="step-title">Results appear below</div>
+        </div>
+        <div class="step-body">
+          <p>Results appear in cards below the search form. Each overlap shows both teams' games, the shared city/state, and a plain-English summary. You can scroll down to see the full week's schedules for each team.</p>
+          <p>Tap <strong>✕ Clear</strong> to reset and search again.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- API Key -->
+  <div class="section" id="apikey">
+    <div class="section-header">
+      <span class="section-num" style="background:rgba(245,200,66,.15);color:var(--y)">🔑</span>
+      <div class="section-title">Getting a Free API Key</div>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(245,200,66,.15);color:var(--y)">1</div>
+          <div class="step-title">Create an Anthropic account</div>
+        </div>
+        <div class="step-body">
+          <p>Go to <a href="https://console.anthropic.com" target="_blank"><strong>console.anthropic.com</strong></a> and click <strong>Sign Up</strong>. You can sign up with Google or an email address. It's free.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(245,200,66,.15);color:var(--y)">2</div>
+          <div class="step-title">Create an API key</div>
+        </div>
+        <div class="step-body">
+          <p>Once logged in, go to <strong>API Keys</strong> in the left sidebar → click <strong>Create Key</strong> → give it a name like <em>"Sports App"</em> → click <strong>Create Key</strong>.</p>
+          <p>Copy the key — it starts with <code>sk-ant-api03-</code>. <span class="highlight">Save it somewhere safe</span> — you can only see it once.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-header">
+          <div class="step-num" style="background:rgba(245,200,66,.15);color:var(--y)">3</div>
+          <div class="step-title">About cost</div>
+        </div>
+        <div class="step-body">
+          <p>New accounts get free credits. Each sports query costs roughly <strong>$0.002–$0.005</strong> (less than half a cent), so $5 of credits covers thousands of searches.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- Troubleshooting -->
+  <div class="section" id="troubleshoot">
+    <div class="section-header">
+      <span class="section-num" style="background:rgba(224,90,58,.15);color:var(--r)">🔧</span>
+      <div class="section-title">Troubleshooting</div>
+    </div>
+
+    <table class="info-table">
+      <tr><th>Error / Problem</th><th>Cause</th><th>Fix</th></tr>
+      <tr>
+        <td>Gradle sync failed: "Could not resolve com.android..."</td>
+        <td>No internet during sync</td>
+        <td>Check internet connection, then <strong>File → Sync Project with Gradle Files</strong></td>
+      </tr>
+      <tr>
+        <td>"SDK location not found"</td>
+        <td>Android SDK not set up</td>
+        <td><strong>Tools → SDK Manager</strong> — install Android 14 (API 34)</td>
+      </tr>
+      <tr>
+        <td>"Minimum supported Gradle version is 8.x"</td>
+        <td>Old Gradle cached</td>
+        <td><strong>File → Invalidate Caches → Invalidate and Restart</strong></td>
+      </tr>
+      <tr>
+        <td>APK installs but crashes immediately</td>
+        <td>Check Logcat for error</td>
+        <td>In Android Studio: <strong>View → Tool Windows → Logcat</strong> — look for red ERROR lines</td>
+      </tr>
+      <tr>
+        <td>"Invalid API key" in app</td>
+        <td>Wrong key pasted</td>
+        <td>Tap "Change API key" — make sure the key starts with <code>sk-ant-</code></td>
+      </tr>
+      <tr>
+        <td>"Network error" in app</td>
+        <td>No internet on phone</td>
+        <td>Check WiFi or cellular data. The app needs internet to call the API.</td>
+      </tr>
+      <tr>
+        <td>App not appearing after install</td>
+        <td>Launcher not refreshed</td>
+        <td>Swipe up from home screen → look for "Sports Overlap Finder" in app drawer</td>
+      </tr>
+      <tr>
+        <td>"Parse error" when installing APK</td>
+        <td>Android version too old</td>
+        <td>Requires Android 7.0 (API 24) or newer. Check Settings → About Phone → Android version</td>
+      </tr>
+      <tr>
+        <td>Build fails: "Java heap space"</td>
+        <td>Not enough RAM for build</td>
+        <td>In Android Studio: <strong>Help → Edit Custom VM Options</strong> → add <code>-Xmx4g</code></td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- FAQ -->
+  <div class="section" id="faq">
+    <div class="section-header">
+      <span class="section-num" style="background:rgba(167,139,250,.15);color:var(--pu)">❓</span>
+      <div class="section-title">FAQ</div>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-header"><div class="step-num" style="background:rgba(167,139,250,.15);color:var(--pu)">Q</div>
+          <div class="step-title">Do I need to know how to code?</div></div>
+        <div class="step-body"><p>No. You're just opening and building a project that's already written. Android Studio does all the work.</p></div>
+      </div>
+      <div class="step">
+        <div class="step-header"><div class="step-num" style="background:rgba(167,139,250,.15);color:var(--pu)">Q</div>
+          <div class="step-title">Can I share this APK with friends?</div></div>
+        <div class="step-body"><p>Yes — just send them the <code>app-debug.apk</code> file. They'll need their own Anthropic API key to use it.</p></div>
+      </div>
+      <div class="step">
+        <div class="step-header"><div class="step-num" style="background:rgba(167,139,250,.15);color:var(--pu)">Q</div>
+          <div class="step-title">Is my API key safe?</div></div>
+        <div class="step-body"><p>Yes. It's stored in Android's <code>SharedPreferences</code> — only accessible to this app, never backed up to the cloud, and only sent to <code>api.anthropic.com</code> over encrypted HTTPS.</p></div>
+      </div>
+      <div class="step">
+        <div class="step-header"><div class="step-num" style="background:rgba(167,139,250,.15);color:var(--pu)">Q</div>
+          <div class="step-title">How accurate are the sports schedules?</div></div>
+        <div class="step-body"><p>The app uses Claude's training knowledge of team schedules. It's generally accurate for current seasons but may not reflect very late-breaking schedule changes. Always verify with official team websites for critical planning.</p></div>
+      </div>
+      <div class="step">
+        <div class="step-header"><div class="step-num" style="background:rgba(167,139,250,.15);color:var(--pu)">Q</div>
+          <div class="step-title">Can I publish this on the Google Play Store?</div></div>
+        <div class="step-body"><p>You'd need to: (1) build a signed release APK instead of debug, (2) create a Google Play developer account ($25 one-time fee), and (3) add your own API key handling so users provide their own keys. The codebase supports all of this — it would just require some additional configuration.</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Highlight active sidebar item on scroll
+const sections = document.querySelectorAll('.section[id], .page-header');
+const navLinks = document.querySelectorAll('.nav-item');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      navLinks.forEach(l => {
+        l.classList.toggle('active', l.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
