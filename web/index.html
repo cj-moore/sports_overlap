@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sports Overlap Finder — Live Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#08090d;--ink2:#0e1018;--ink3:#141824;--ink4:#1c2230;--ink5:#242b3d;
+  --line:#2a334a;--line2:#36405c;--muted:#4a5570;--dim:#7a88a8;--body:#c8d0e8;--bright:#eef0f8;
+  --blue:#3d85f5;--blue2:#5b9bff;--cyan:#00d4c8;--green:#22d98a;--amber:#f5b731;--red:#f04f38;--purple:#a78bfa;
+  --r:10px;--rr:16px;
+  --fh:'Barlow Condensed',sans-serif;--fb:'DM Sans',sans-serif;--fm:'DM Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--fb);background:var(--ink);color:var(--body);min-height:100vh;font-size:14px;line-height:1.6;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");background-size:180px;pointer-events:none;z-index:0;opacity:.4}
+.pw{position:relative;z-index:1}
+.mast{border-bottom:1px solid var(--line);background:rgba(10,11,18,.97);backdrop-filter:blur(20px);position:sticky;top:0;z-index:50}
+.mast-i{max-width:1100px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.bmark{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:18px}
+.bname{font-family:var(--fh);font-size:20px;font-weight:900;letter-spacing:.04em;color:var(--bright);text-transform:uppercase;line-height:1.1}
+.bleagues{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:.08em;text-transform:uppercase}
+.conn{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:20px;white-space:nowrap;flex-shrink:0;cursor:pointer;border:1px solid;transition:all .15s}
+.conn-pending{color:var(--amber);background:rgba(245,183,49,.08);border-color:rgba(245,183,49,.25)}
+.conn-ok{color:var(--green);background:rgba(34,217,138,.08);border-color:rgba(34,217,138,.25)}
+.conn-fail{color:var(--red);background:rgba(240,79,56,.08);border-color:rgba(240,79,56,.25)}
+.conn-dot{width:7px;height:7px;border-radius:50%}
+.conn-pending .conn-dot{background:var(--amber);animation:blink 1.5s infinite}
+.conn-ok .conn-dot{background:var(--green);animation:blink 2.5s infinite}
+.conn-fail .conn-dot{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.hero{max-width:1100px;margin:0 auto;padding:42px 24px 28px}
+.hero-ey{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);margin-bottom:12px}
+.hero-ey::before{content:'';display:block;width:24px;height:2px;background:var(--cyan);border-radius:2px}
+.hero-h{font-family:var(--fh);font-size:clamp(34px,5vw,58px);font-weight:900;line-height:1;letter-spacing:.02em;text-transform:uppercase;color:var(--bright);margin-bottom:12px}
+.hero-h em{font-style:normal;color:var(--blue2)}
+.hero-sub{font-size:15px;color:var(--dim);max-width:540px;line-height:1.6}
+.lchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.lchip{background:var(--ink4);border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--dim);text-transform:uppercase}
+.tabs{max-width:1100px;margin:0 auto;padding:0 24px;display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:var(--fh);font-size:15px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:13px 18px;cursor:pointer;display:flex;align-items:center;gap:8px;margin-bottom:-1px;transition:all .15s;white-space:nowrap}
+.tab:hover{color:var(--body)}
+.tab.on{color:var(--bright);border-bottom-color:var(--blue)}
+.content{max-width:1100px;margin:0 auto;padding:32px 24px 80px}
+.panel{display:none}.panel.on{display:block;animation:fu .22s ease}
+@keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:600px){.fg2{grid-template-columns:1fr}}
+.fc{background:var(--ink3);border:1px solid var(--line);border-radius:var(--rr);padding:20px;transition:border-color .2s}
+.fc:focus-within{border-color:var(--line2)}
+.fch{font-family:var(--fh);font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;margin-bottom:16px}
+.ca{color:var(--blue2)}.cb{color:var(--red)}.cc{color:var(--purple)}.cy{color:var(--cyan)}
+.field{margin-bottom:12px}.field:last-child{margin:0}
+.fl{display:block;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+select,input[type=date]{width:100%;background:var(--ink5);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;color:var(--body);font-family:var(--fb);font-size:14px;outline:none;cursor:pointer;transition:border-color .15s;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%234a5570' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select:hover,input[type=date]:hover{border-color:var(--line2)}
+select:focus,input[type=date]:focus{border-color:var(--blue)}
+select:disabled{opacity:.35;cursor:not-allowed}
+input[type=date]{background-image:none;color-scheme:dark}
+option{background:var(--ink4)}
+.drow{background:var(--ink3);border:1px solid var(--line);border-radius:var(--rr);padding:20px;margin-bottom:16px;display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.drow .field{margin:0;flex:1;min-width:180px;max-width:260px}
+.drow-note{font-size:12px;color:var(--muted);padding-bottom:10px}
+.sform{background:var(--ink3);border:1px solid var(--line);border-radius:var(--rr);padding:20px;margin-bottom:16px}
+.sformh{font-family:var(--fh);font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px}
+.srow{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.srow .field{margin:0}
+.fs{flex:1;min-width:200px;max-width:300px}.fd{width:220px}
+.btn-go{width:100%;padding:14px 24px;background:linear-gradient(135deg,#2a60e8,#1a48c0);border:none;border-radius:var(--rr);color:#fff;font-family:var(--fh);font-size:18px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .2s}
+.btn-go:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 28px rgba(61,133,245,.4)}
+.btn-go:active:not(:disabled){transform:translateY(0)}
+.btn-go:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.spin{width:15px;height:15px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:rot .6s linear infinite;flex-shrink:0}
+@keyframes rot{to{transform:rotate(360deg)}}
+.prog{margin-top:14px;display:none;background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.prog-hd{padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px}
+.prog-sp{width:9px;height:9px;border:1.5px solid rgba(122,136,168,.2);border-top-color:var(--cyan);border-radius:50%;animation:rot .6s linear infinite}
+.prog-body{padding:10px 14px;font-family:var(--fm);font-size:11px;line-height:1.9;max-height:200px;overflow-y:auto}
+.prog-body .ok{color:var(--green)}
+.prog-body .warn{color:var(--amber)}
+.prog-body .err{color:var(--red)}
+.prog-body .dim{color:var(--muted)}
+.prog-body .info{color:var(--cyan)}
+.dbg-tog{display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;font-size:12px;color:var(--muted);user-select:none}
+.dbg-tog:hover{color:var(--dim)}
+.dbg-arr{font-size:10px;transition:transform .2s}
+.dbg-arr.open{transform:rotate(90deg)}
+.dbg-pan{display:none;margin-top:10px;background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.dbg-pan.on{display:block}
+.dbg-hd{padding:8px 14px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
+.dbg-body{padding:10px 14px;font-family:var(--fm);font-size:11px;color:var(--dim);line-height:1.7;max-height:240px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.mzone{margin-top:10px}
+.msg{border-radius:var(--r);padding:12px 15px;font-size:13px;line-height:1.65;display:none}
+.msg.on{display:block}
+.msg.err{background:rgba(240,79,56,.1);border:1px solid rgba(240,79,56,.3);color:#f5897a}
+.msg.warn{background:rgba(245,183,49,.08);border:1px solid rgba(245,183,49,.25);color:#e8cc7a}
+.msg.info{background:rgba(0,212,200,.08);border:1px solid rgba(0,212,200,.25);color:#7be0d8}
+.msg a{color:inherit;text-decoration:underline}
+.fw{background:rgba(245,183,49,.08);border:1px solid rgba(245,183,49,.3);border-radius:var(--r);padding:11px 14px;font-size:13px;color:#e8cc7a;margin-bottom:18px;display:none}
+.fw.on{display:block}
+.fw code{background:rgba(0,0,0,.3);padding:1px 5px;border-radius:4px;font-family:var(--fm);font-size:12px}
+.rdiv{display:flex;align-items:center;gap:14px;margin:36px 0 22px}
+.rdiv::before,.rdiv::after{content:'';flex:1;height:1px;background:var(--line)}
+.rdiv-lbl{font-family:var(--fh);font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:10px}
+.btn-clr{background:none;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 12px;cursor:pointer;text-transform:uppercase;transition:all .15s}
+.btn-clr:hover{color:var(--body);border-color:var(--line2)}
+.sr{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.sc{background:var(--ink4);border:1px solid var(--line);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--dim)}
+.sc strong{color:var(--bright);font-weight:700;margin-right:3px}
+.sc.hi{border-color:rgba(245,183,49,.3);background:rgba(245,183,49,.06);color:var(--amber)}
+.sc.hi strong{color:var(--amber)}
+.sc.ok{border-color:rgba(34,217,138,.3);background:rgba(34,217,138,.06);color:var(--green)}
+.rcard{background:var(--ink3);border:1px solid var(--line);border-radius:var(--rr);overflow:hidden;margin-bottom:10px}
+.rch{padding:11px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-family:var(--fh);font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+.rch-ov{color:var(--amber)}.rch-a{color:var(--blue2)}.rch-b{color:var(--red)}.rch-st{color:var(--cyan)}.rch-su{color:var(--dim)}.rch-c{color:var(--purple)}
+.gr{display:flex;gap:12px;padding:11px 18px;border-bottom:1px solid rgba(42,51,74,.45);align-items:flex-start}
+.gr:last-child{border-bottom:none}
+.gd{font-family:var(--fm);font-size:11px;color:var(--muted);white-space:nowrap;min-width:90px;padding-top:2px}
+.gm{flex:1;min-width:0}
+.gt{font-size:14px;font-weight:600;color:var(--bright);margin-bottom:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gs{font-size:12px;color:var(--muted)}
+.gtime{font-family:var(--fm);font-size:11px;color:var(--dim);margin-top:4px;font-weight:500}
+.gtime span{font-family:var(--fb);text-transform:uppercase;letter-spacing:.05em;font-size:9px;font-weight:600;margin-left:2px}
+.bdg{border-radius:4px;padding:1px 7px;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.bh{background:rgba(34,217,138,.12);color:var(--green)}
+.ba{background:rgba(245,183,49,.1);color:var(--amber)}
+.blv{background:rgba(240,79,56,.15);color:var(--red)}
+.bfn{background:rgba(122,136,168,.12);color:var(--dim)}
+.ov-loc{font-size:16px;font-weight:700;color:var(--bright);margin-bottom:3px}
+.ov-note{font-size:12px;color:var(--muted);margin-bottom:8px}
+.ov-gs{display:flex;flex-direction:column;gap:4px}
+.ov-g{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--dim)}
+.ovd{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.ovd-a{background:var(--blue2)}.ovd-b{background:var(--red)}
+.nc{padding:20px 18px;font-size:13px;color:var(--muted);text-align:center}
+.lsep{background:var(--ink4);padding:8px 18px;font-family:var(--fh);font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid rgba(42,51,74,.45);display:flex;align-items:center;gap:8px}
+.src-bar{display:flex;align-items:center;gap:8px;background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;font-size:11px;color:var(--muted);margin-bottom:16px;flex-wrap:wrap}
+.src-bar strong{color:var(--green)}
+.src-bar .via{color:var(--dim);font-family:var(--fm)}
+.sched-day{background:var(--ink3);border:1px solid var(--line);border-radius:var(--rr);overflow:hidden;margin-bottom:8px}
+.sched-day-h{padding:10px 18px;background:var(--ink4);font-family:var(--fh);font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.sched-day-h .sub{color:var(--muted);font-weight:500;letter-spacing:.04em}
+.sched-noday{padding:14px 18px;font-size:13px;color:var(--muted);text-align:center}
+.ft{border-top:1px solid var(--line);max-width:1100px;margin:0 auto;padding:18px 24px;display:flex;flex-direction:column;gap:14px;flex-wrap:wrap}
+.ft-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;width:100%}
+.ft-credit{font-family:var(--fh);font-size:14px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--bright);text-align:center;padding:10px 14px;background:linear-gradient(135deg,rgba(61,133,245,.06),rgba(0,212,200,.06));border:1px solid var(--line);border-radius:var(--r);width:100%}
+.ft-credit .by{color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.12em;display:block;margin-bottom:3px}
+.ft-credit .name{color:var(--bright)}
+.ft-credit .sep{color:var(--muted);margin:0 8px;font-weight:400}
+.ft-credit .brand{background:linear-gradient(90deg,var(--blue2),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ftn{font-size:12px;color:var(--muted)}
+.ftn a{color:var(--dim);text-decoration:none}
+.ftn a:hover{color:var(--blue2)}
+@media(max-width:540px){
+  .mast-i{padding:12px 16px;height:auto;flex-wrap:wrap}
+  .hero{padding:24px 16px 20px}
+  .tabs{padding:0 16px}
+  .tab{font-size:12px;padding:10px 10px}
+  .content{padding:24px 16px 60px}
+  .drow{flex-direction:column}
+  .drow .field{max-width:100%;min-width:0;width:100%}
+  .srow{flex-direction:column}
+  .fs,.fd{width:100%;max-width:100%}
+  .bleagues{display:none}
+}
+</style>
+</head>
+<body>
+<div class="pw">
+<header class="mast">
+  <div class="mast-i">
+    <div class="brand">
+      <div class="bmark">&#127967;</div>
+      <div>
+        <div class="bname">Sports Overlap Finder</div>
+        <div class="bleagues">NFL · NBA · MLB · NHL · MLS · F1 · NASCAR</div>
+      </div>
+    </div>
+    <div class="conn conn-pending" id="connBadge" onclick="testConnection()" title="Click to retry connection">
+      <span class="conn-dot"></span>
+      <span class="conn-text">Testing...</span>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-ey">Real-time Schedule Intelligence</div>
+  <h1 class="hero-h">Find when two<br><em>teams converge</em></h1>
+  <p class="hero-sub">Live sports data via ESPN (primary) with automatic fallback to TheSportsDB. 7 CORS strategies tested in parallel — first one that works wins.</p>
+  <div class="lchips">
+    <span class="lchip">&#127944; NFL</span><span class="lchip">&#127936; NBA</span><span class="lchip">&#9918; MLB</span>
+    <span class="lchip">&#127954; NHL</span><span class="lchip">&#9917; MLS</span><span class="lchip">&#127950; F1</span><span class="lchip">&#127937; NASCAR</span>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="switchTab('A')" id="tbA">&#9876; Two Teams</button>
+  <button class="tab" onclick="switchTab('B')" id="tbB">&#128205; By State</button>
+  <button class="tab" onclick="switchTab('C')" id="tbC">&#128197; Team Schedule</button>
+  <button class="tab" onclick="switchTab('D')" id="tbD">&#128293; Cluster Finder</button>
+</div>
+
+<div class="content">
+
+  <div class="fw" id="fw">
+    &#9888;&nbsp;<strong>You opened this as <code>file://</code></strong>.
+    Browsers heavily restrict cross-origin fetches from file:// URLs. If results don't load, run a local server:&nbsp;
+    <code>python3 -m http.server 8080</code> or <code>npx serve .</code> and open <code>http://localhost:8080</code>.
+  </div>
+
+  <!-- MODE A -->
+  <div class="panel on" id="pnA">
+    <div class="fg2">
+      <div class="fc">
+        <div class="fch ca">&#9679; Team A</div>
+        <div class="field"><label class="fl">League</label>
+          <select id="lgA" onchange="fillTeams('A')">
+            <option value="">Select league...</option>
+            <option>NFL</option><option>NBA</option><option>MLB</option><option>NHL</option><option>MLS</option><option>F1</option><option>NASCAR</option>
+          </select></div>
+        <div class="field"><label class="fl">Team</label>
+          <select id="tmA" disabled><option value="">Select league first...</option></select></div>
+      </div>
+      <div class="fc">
+        <div class="fch cb">&#9679; Team B</div>
+        <div class="field"><label class="fl">League</label>
+          <select id="lgB" onchange="fillTeams('B')">
+            <option value="">Select league...</option>
+            <option>NFL</option><option>NBA</option><option>MLB</option><option>NHL</option><option>MLS</option><option>F1</option><option>NASCAR</option>
+          </select></div>
+        <div class="field"><label class="fl">Team</label>
+          <select id="tmB" disabled><option value="">Select league first...</option></select></div>
+      </div>
+    </div>
+    <div class="drow">
+      <div class="field"><label class="fl">Start date</label><input type="date" id="wkA"></div>
+      <div class="field"><label class="fl">Search range</label>
+        <select id="rngA">
+          <option value="3">3 days</option>
+          <option value="7" selected>7 days (1 week)</option>
+          <option value="14">14 days (2 weeks)</option>
+          <option value="30">30 days (1 month)</option>
+        </select>
+      </div>
+      <div class="drow-note">&#8594; finds days both teams play in the same city or state</div>
+    </div>
+    <button class="btn-go" id="btnA" onclick="runA()"><span id="btA">Find Overlaps</span></button>
+    <div class="prog" id="progA">
+      <div class="prog-hd"><span class="prog-sp"></span>Connecting to live data</div>
+      <div class="prog-body" id="progABody"></div>
+    </div>
+    <div class="mzone">
+      <div class="msg err" id="eA"></div>
+      <div class="msg warn" id="wA"></div>
+      <div class="msg info" id="iA"></div>
+    </div>
+    <div class="dbg-tog" onclick="toggleDebug('A')">
+      <span class="dbg-arr" id="dbgArrowA">&#9658;</span> Show raw debug log
+    </div>
+    <div class="dbg-pan" id="dbgPanelA">
+      <div class="dbg-hd">Raw API response — Mode A</div>
+      <div class="dbg-body" id="dbgA"></div>
+    </div>
+  </div>
+
+  <!-- MODE B -->
+  <div class="panel" id="pnB">
+    <div class="sform">
+      <div class="sformh cy">&#128205; State + Week</div>
+      <div class="srow">
+        <div class="field fs"><label class="fl">US State</label>
+          <select id="ss">
+            <option value="">Select a state...</option>
+            <option>Alabama</option><option>Alaska</option><option>Arizona</option><option>Arkansas</option>
+            <option>California</option><option>Colorado</option><option>Connecticut</option><option>Delaware</option>
+            <option>Florida</option><option>Georgia</option><option>Hawaii</option><option>Idaho</option>
+            <option>Illinois</option><option>Indiana</option><option>Iowa</option><option>Kansas</option>
+            <option>Kentucky</option><option>Louisiana</option><option>Maine</option><option>Maryland</option>
+            <option>Massachusetts</option><option>Michigan</option><option>Minnesota</option><option>Mississippi</option>
+            <option>Missouri</option><option>Montana</option><option>Nebraska</option><option>Nevada</option>
+            <option>New Hampshire</option><option>New Jersey</option><option>New Mexico</option><option>New York</option>
+            <option>North Carolina</option><option>North Dakota</option><option>Ohio</option><option>Oklahoma</option>
+            <option>Oregon</option><option>Pennsylvania</option><option>Rhode Island</option><option>South Carolina</option>
+            <option>South Dakota</option><option>Tennessee</option><option>Texas</option><option>Utah</option>
+            <option>Vermont</option><option>Virginia</option><option>Washington</option><option>Washington D.C.</option>
+            <option>West Virginia</option><option>Wisconsin</option><option>Wyoming</option>
+          </select></div>
+        <div class="field fd"><label class="fl">Week starting</label><input type="date" id="wkB"></div>
+      </div>
+    </div>
+    <button class="btn-go" id="btnB" onclick="runB()"><span id="btB">Find All Games</span></button>
+    <div class="prog" id="progB">
+      <div class="prog-hd"><span class="prog-sp"></span>Connecting to live data</div>
+      <div class="prog-body" id="progBBody"></div>
+    </div>
+    <div class="mzone">
+      <div class="msg err" id="eB"></div>
+      <div class="msg warn" id="wB"></div>
+      <div class="msg info" id="iB"></div>
+    </div>
+    <div class="dbg-tog" onclick="toggleDebug('B')">
+      <span class="dbg-arr" id="dbgArrowB">&#9658;</span> Show raw debug log
+    </div>
+    <div class="dbg-pan" id="dbgPanelB">
+      <div class="dbg-hd">Raw API response — Mode B</div>
+      <div class="dbg-body" id="dbgB"></div>
+    </div>
+  </div>
+
+  <!-- MODE C -->
+  <div class="panel" id="pnC">
+    <div class="sform">
+      <div class="sformh cc">&#128197; Single Team Schedule</div>
+      <div class="srow">
+        <div class="field fs"><label class="fl">League</label>
+          <select id="lgC" onchange="fillTeams('C')">
+            <option value="">Select league...</option>
+            <option>NFL</option><option>NBA</option><option>MLB</option><option>NHL</option><option>MLS</option><option>F1</option><option>NASCAR</option>
+          </select></div>
+        <div class="field fs"><label class="fl">Team</label>
+          <select id="tmC" disabled><option value="">Select league first...</option></select></div>
+        <div class="field fd"><label class="fl">Week starting</label><input type="date" id="wkC"></div>
+      </div>
+    </div>
+    <button class="btn-go" id="btnC" onclick="runC()"><span id="btC">Show Schedule</span></button>
+    <div class="prog" id="progC">
+      <div class="prog-hd"><span class="prog-sp"></span>Connecting to live data</div>
+      <div class="prog-body" id="progCBody"></div>
+    </div>
+    <div class="mzone">
+      <div class="msg err" id="eC"></div>
+      <div class="msg warn" id="wC"></div>
+      <div class="msg info" id="iC"></div>
+    </div>
+    <div class="dbg-tog" onclick="toggleDebug('C')">
+      <span class="dbg-arr" id="dbgArrowC">&#9658;</span> Show raw debug log
+    </div>
+    <div class="dbg-pan" id="dbgPanelC">
+      <div class="dbg-hd">Raw API response — Mode C</div>
+      <div class="dbg-body" id="dbgC"></div>
+    </div>
+  </div>
+
+  <!-- MODE D — Cluster Finder -->
+  <div class="panel" id="pnD">
+    <div class="sform">
+      <div class="sformh" style="color:var(--amber)">&#128293; Cluster Finder</div>
+      <p style="font-size:13px;color:var(--dim);margin-bottom:14px;line-height:1.6">
+        Sweeps <strong style="color:var(--body)">all 7 leagues</strong> for a given range and surfaces every city or state where two or more pro teams converge on the same day &mdash; even across different sports.
+      </p>
+      <div class="srow">
+        <div class="field fd"><label class="fl">Start date</label><input type="date" id="wkD"></div>
+        <div class="field" style="flex:1;min-width:140px"><label class="fl">Search range</label>
+          <select id="rngD">
+            <option value="3">3 days</option>
+            <option value="7" selected>7 days</option>
+            <option value="14">14 days</option>
+            <option value="30">30 days</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1;min-width:160px">
+          <label class="fl">Minimum games per cluster</label>
+          <select id="minD">
+            <option value="2" selected>2+ teams (any overlap)</option>
+            <option value="3">3+ teams (busy cluster)</option>
+            <option value="4">4+ teams (major hub)</option>
+          </select>
+        </div>
+      </div>
+      <div class="srow" style="margin-top:14px">
+        <div class="field" style="flex:1;min-width:160px">
+          <label class="fl">Filter scope</label>
+          <select id="filtModeD" onchange="updateFilterUIv()">
+            <option value="any" selected>Anywhere (no filter)</option>
+            <option value="city">Specific city only</option>
+            <option value="state">Specific state only</option>
+          </select>
+        </div>
+        <div class="field" id="filtCityWrap" style="flex:1;min-width:200px;display:none">
+          <label class="fl">City name</label>
+          <input type="text" id="filtCityD" placeholder="e.g. New York, Chicago" style="width:100%;background:var(--ink5);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;color:var(--body);font-family:var(--fb);font-size:14px;outline:none">
+        </div>
+        <div class="field" id="filtStateWrap" style="flex:1;min-width:200px;display:none">
+          <label class="fl">State</label>
+          <select id="filtStateD">
+            <option value="">Select a state...</option>
+            <option>Alabama</option><option>Alaska</option><option>Arizona</option><option>Arkansas</option>
+            <option>California</option><option>Colorado</option><option>Connecticut</option><option>Delaware</option>
+            <option>Florida</option><option>Georgia</option><option>Hawaii</option><option>Idaho</option>
+            <option>Illinois</option><option>Indiana</option><option>Iowa</option><option>Kansas</option>
+            <option>Kentucky</option><option>Louisiana</option><option>Maine</option><option>Maryland</option>
+            <option>Massachusetts</option><option>Michigan</option><option>Minnesota</option><option>Mississippi</option>
+            <option>Missouri</option><option>Montana</option><option>Nebraska</option><option>Nevada</option>
+            <option>New Hampshire</option><option>New Jersey</option><option>New Mexico</option><option>New York</option>
+            <option>North Carolina</option><option>North Dakota</option><option>Ohio</option><option>Oklahoma</option>
+            <option>Oregon</option><option>Pennsylvania</option><option>Rhode Island</option><option>South Carolina</option>
+            <option>South Dakota</option><option>Tennessee</option><option>Texas</option><option>Utah</option>
+            <option>Vermont</option><option>Virginia</option><option>Washington</option><option>Washington D.C.</option>
+            <option>West Virginia</option><option>Wisconsin</option><option>Wyoming</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1;min-width:140px">
+          <label class="fl">Group by</label>
+          <select id="grpD">
+            <option value="city" selected>City + Date</option>
+            <option value="state">State + Date</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <button class="btn-go" id="btnD" onclick="runD()"><span id="btD">Find Clusters</span></button>
+    <div class="prog" id="progD">
+      <div class="prog-hd"><span class="prog-sp"></span>Connecting to live data</div>
+      <div class="prog-body" id="progDBody"></div>
+    </div>
+    <div class="mzone">
+      <div class="msg err" id="eD"></div>
+      <div class="msg warn" id="wD"></div>
+      <div class="msg info" id="iD"></div>
+    </div>
+    <div class="dbg-tog" onclick="toggleDebug('D')">
+      <span class="dbg-arr" id="dbgArrowD">&#9658;</span> Show raw debug log
+    </div>
+    <div class="dbg-pan" id="dbgPanelD">
+      <div class="dbg-hd">Raw API response &mdash; Mode D</div>
+      <div class="dbg-body" id="dbgD"></div>
+    </div>
+  </div>
+
+  <div id="rs" style="display:none;">
+    <div class="rdiv"><span class="rdiv-lbl">Results <button class="btn-clr" onclick="clearAll()">&#10005; Clear</button></span></div>
+    <div id="rb"></div>
+  </div>
+</div>
+
+<footer class="ft">
+  <div class="ft-credit">
+    <span class="by">Created by</span>
+    <span class="name">Christian J Moore</span>
+    <span class="sep">|</span>
+    <span class="brand">Moore Media</span>
+  </div>
+  <div class="ft-row">
+    <span class="ftn">Primary: <a href="https://espn.com" target="_blank">ESPN</a> · Fallback: <a href="https://thesportsdb.com" target="_blank">TheSportsDB</a> · No API key required</span>
+    <span class="ftn">Click connection badge in header to retest</span>
+  </div>
+</footer>
+</div>
+<script>
+// Major US sports cities → state name
+const CITY_STATE = {
+  'Atlanta':'Georgia','Austin':'Texas','Baltimore':'Maryland','Boston':'Massachusetts',
+  'Buffalo':'New York','Bronx':'New York','Brooklyn':'New York',
+  'Charlotte':'North Carolina','Chicago':'Illinois','Cincinnati':'Ohio','Cleveland':'Ohio',
+  'Columbus':'Ohio','Dallas':'Texas','Denver':'Colorado','Detroit':'Michigan',
+  'East Rutherford':'New Jersey','Foxborough':'Massachusetts','Glendale':'Arizona','Green Bay':'Wisconsin',
+  'Houston':'Texas','Indianapolis':'Indiana','Inglewood':'California','Jacksonville':'Florida',
+  'Kansas City':'Missouri','Landover':'Maryland','Las Vegas':'Nevada','Los Angeles':'California',
+  'Memphis':'Tennessee','Miami':'Florida','Miami Gardens':'Florida','Milwaukee':'Wisconsin',
+  'Minneapolis':'Minnesota','Nashville':'Tennessee','New Orleans':'Louisiana',
+  'New York':'New York','Manhattan':'New York','Queens':'New York','Newark':'New Jersey',
+  'Oakland':'California','Oklahoma City':'Oklahoma','Orchard Park':'New York','Orlando':'Florida',
+  'Philadelphia':'Pennsylvania','Phoenix':'Arizona','Pittsburgh':'Pennsylvania','Portland':'Oregon',
+  'Sacramento':'California','Salt Lake City':'Utah','San Antonio':'Texas','San Diego':'California',
+  'San Francisco':'California','San Jose':'California','Santa Clara':'California',
+  'Seattle':'Washington','St. Louis':'Missouri','St. Paul':'Minnesota','St. Petersburg':'Florida',
+  'Tampa':'Florida','Toronto':'Toronto','Washington':'Washington D.C.','Arlington':'Texas',
+  'Frisco':'Texas','Carson':'California','Glendale':'Arizona','Tempe':'Arizona',
+  'Anaheim':'California','Bridgeview':'Illinois','Sandy':'Utah','Commerce City':'Colorado',
+  'Frisco':'Texas','Houston':'Texas','Harrison':'New Jersey','Foxborough':'Massachusetts',
+  'Bridgeview':'Illinois','Chester':'Pennsylvania','Fort Lauderdale':'Florida',
+  'Sunrise':'Florida','Tampa':'Florida','Raleigh':'North Carolina','Saint Paul':'Minnesota',
+  'Sunrise':'Florida','Glendale':'Arizona','Henderson':'Nevada','Newark':'New Jersey',
+  'Uniondale':'New York','Elmont':'New York','Ottawa':'Ontario','Edmonton':'Alberta',
+  'Calgary':'Alberta','Vancouver':'British Columbia','Winnipeg':'Manitoba','Montreal':'Quebec',
+  'Daytona Beach':'Florida','Talladega':'Alabama','Bristol':'Tennessee','Charlotte':'North Carolina',
+  'Indianapolis':'Indiana','Watkins Glen':'New York','Sonoma':'California','Long Pond':'Pennsylvania',
+  'Dover':'Delaware','Loudon':'New Hampshire','Joliet':'Illinois','Brooklyn':'Michigan',
+  'Homestead':'Florida','Avondale':'Arizona','Fort Worth':'Texas','Hampton':'Georgia',
+  'Concord':'North Carolina','Madison':'Illinois','Lebanon':'Tennessee','Knoxville':'Tennessee',
+  'North Wilkesboro':'North Carolina','Richmond':'Virginia','Darlington':'South Carolina',
+  'Martinsville':'Virginia','Austin':'Texas','Fontana':'California','Las Vegas':'Nevada'
+};
+
+'use strict';
+
+// ─── ESPN config ─────────────────────────────────────────────────────────────
+const ESPNL = {
+  NFL:    { sport:'football',   slugs:['nfl'],   tsdb:{sport:'American Football', league:'NFL'} },
+  NBA:    { sport:'basketball', slugs:['nba'],   tsdb:{sport:'Basketball',         league:'NBA'} },
+  MLB:    { sport:'baseball',   slugs:['mlb'],   tsdb:{sport:'Baseball',           league:'MLB'} },
+  NHL:    { sport:'hockey',     slugs:['nhl'],   tsdb:{sport:'Ice Hockey',         league:'NHL'} },
+  MLS:    { sport:'soccer',     slugs:['usa.1'], tsdb:{sport:'Soccer',             league:'American Major League Soccer'} },
+  F1:     { sport:'racing',     slugs:['f1','formula-1'], tsdb:{sport:'Motorsport',league:'Formula 1', altLeagues:['FIA Formula 1','Formula One','F1']} },
+  NASCAR: { sport:'racing',     slugs:['nascar-premier','nascar-cup-series','nascar-cup'], tsdb:{sport:'Motorsport', league:'NASCAR Cup Series', altLeagues:['NASCAR Cup','NASCAR Sprint Cup','NASCAR Xfinity Series']} }
+};
+const LG_ICON = {NFL:'🏈',NBA:'🏀',MLB:'⚾',NHL:'🏒',MLS:'⚽',F1:'🏎',NASCAR:'🏁'};
+const S2A={Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','Washington D.C.':'DC','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY'};
+const A2S = Object.fromEntries(Object.entries(S2A).map(([k,v])=>[v,k]));
+
+const TEAMS={
+  NFL:["Arizona Cardinals","Atlanta Falcons","Baltimore Ravens","Buffalo Bills","Carolina Panthers","Chicago Bears","Cincinnati Bengals","Cleveland Browns","Dallas Cowboys","Denver Broncos","Detroit Lions","Green Bay Packers","Houston Texans","Indianapolis Colts","Jacksonville Jaguars","Kansas City Chiefs","Las Vegas Raiders","Los Angeles Chargers","Los Angeles Rams","Miami Dolphins","Minnesota Vikings","New England Patriots","New Orleans Saints","New York Giants","New York Jets","Philadelphia Eagles","Pittsburgh Steelers","San Francisco 49ers","Seattle Seahawks","Tampa Bay Buccaneers","Tennessee Titans","Washington Commanders"],
+  NBA:["Atlanta Hawks","Boston Celtics","Brooklyn Nets","Charlotte Hornets","Chicago Bulls","Cleveland Cavaliers","Dallas Mavericks","Denver Nuggets","Detroit Pistons","Golden State Warriors","Houston Rockets","Indiana Pacers","LA Clippers","Los Angeles Lakers","Memphis Grizzlies","Miami Heat","Milwaukee Bucks","Minnesota Timberwolves","New Orleans Pelicans","New York Knicks","Oklahoma City Thunder","Orlando Magic","Philadelphia 76ers","Phoenix Suns","Portland Trail Blazers","Sacramento Kings","San Antonio Spurs","Toronto Raptors","Utah Jazz","Washington Wizards"],
+  MLB:["Arizona Diamondbacks","Athletics","Atlanta Braves","Baltimore Orioles","Boston Red Sox","Chicago Cubs","Chicago White Sox","Cincinnati Reds","Cleveland Guardians","Colorado Rockies","Detroit Tigers","Houston Astros","Kansas City Royals","Los Angeles Angels","Los Angeles Dodgers","Miami Marlins","Milwaukee Brewers","Minnesota Twins","New York Mets","New York Yankees","Philadelphia Phillies","Pittsburgh Pirates","San Diego Padres","San Francisco Giants","Seattle Mariners","St. Louis Cardinals","Tampa Bay Rays","Texas Rangers","Toronto Blue Jays","Washington Nationals"],
+  NHL:["Anaheim Ducks","Boston Bruins","Buffalo Sabres","Calgary Flames","Carolina Hurricanes","Chicago Blackhawks","Colorado Avalanche","Columbus Blue Jackets","Dallas Stars","Detroit Red Wings","Edmonton Oilers","Florida Panthers","Los Angeles Kings","Minnesota Wild","Montreal Canadiens","Nashville Predators","New Jersey Devils","New York Islanders","New York Rangers","Ottawa Senators","Philadelphia Flyers","Pittsburgh Penguins","San Jose Sharks","Seattle Kraken","St. Louis Blues","Tampa Bay Lightning","Toronto Maple Leafs","Utah Hockey Club","Vancouver Canucks","Vegas Golden Knights","Washington Capitals","Winnipeg Jets"],
+  MLS:["Atlanta United FC","Austin FC","Charlotte FC","Chicago Fire FC","Colorado Rapids","Columbus Crew","D.C. United","FC Cincinnati","FC Dallas","Houston Dynamo FC","Inter Miami CF","LA Galaxy","Los Angeles FC","Minnesota United FC","CF Montréal","Nashville SC","New England Revolution","New York City FC","New York Red Bulls","Orlando City SC","Philadelphia Union","Portland Timbers","Real Salt Lake","San Diego FC","San Jose Earthquakes","Seattle Sounders FC","Sporting Kansas City","St. Louis City SC","Toronto FC","Vancouver Whitecaps FC"],
+  F1:["All races (any race that week)"],
+  NASCAR:["All races (any race that week)"]
+};
+
+// ─── Cache + connection state ────────────────────────────────────────────────
+const CACHE = new Map();
+let DATA_SOURCE = null;  // {kind:'espn'|'tsdb', strategy:{label, wrap}}
+const PROXIES = [
+  { label:'direct',       wrap:u=>u },
+  { label:'corsproxy.io', wrap:u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}` },
+  { label:'allorigins-raw', wrap:u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}` },
+  { label:'allorigins-get', wrap:u=>`https://api.allorigins.win/get?url=${encodeURIComponent(u)}`, unwrap:true },
+  { label:'codetabs',     wrap:u=>`https://api.codetabs.com/v1/proxy/?quest=${encodeURIComponent(u)}` },
+  { label:'cors.sh',      wrap:u=>`https://proxy.cors.sh/${u}` },
+  { label:'corsproxy.org',wrap:u=>`https://corsproxy.org/?${encodeURIComponent(u)}` },
+];
+
+// ─── Generic fetch through a strategy with timeout ───────────────────────────
+async function fetchVia(strat, rawUrl, timeoutMs=8000){
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(strat.wrap(rawUrl), {
+      signal: ctrl.signal,
+      headers: strat.label==='cors.sh' ? {'x-cors-api-key':'temp_no_key_required'} : {}
+    });
+    clearTimeout(t);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch { throw new Error('not JSON'); }
+    if (strat.unwrap && data && typeof data.contents === 'string') {
+      try { data = JSON.parse(data.contents); }
+      catch { throw new Error('bad wrapper'); }
+    }
+    if (!data || typeof data !== 'object') throw new Error('empty data');
+    return data;
+  } catch(e) {
+    clearTimeout(t);
+    throw e;
+  }
+}
+
+// ─── Race all proxies in parallel — first success wins ───────────────────────
+async function raceProxies(rawUrl, validate, logFn){
+  return new Promise((resolve, reject) => {
+    let pending = PROXIES.length;
+    let resolved = false;
+    const errs = [];
+    PROXIES.forEach(strat => {
+      fetchVia(strat, rawUrl, 9000)
+        .then(data => {
+          if (resolved) return;
+          if (validate && !validate(data)) {
+            errs.push(`${strat.label}: invalid data`);
+            if (--pending === 0 && !resolved) reject(new Error('all failed: ' + errs.join('; ')));
+            return;
+          }
+          resolved = true;
+          logFn && logFn(`✓ ${strat.label} succeeded`, 'ok');
+          resolve({ data, strategy: strat });
+        })
+        .catch(e => {
+          errs.push(`${strat.label}: ${e.message}`);
+          logFn && logFn(`✗ ${strat.label}: ${e.message}`, 'dim');
+          if (--pending === 0 && !resolved) reject(new Error('All proxies failed: ' + errs.join('; ')));
+        });
+    });
+  });
+}
+
+// ─── Test a data source: try ESPN, then TSDB ─────────────────────────────────
+async function testDataSource(logFn){
+  if (DATA_SOURCE) return DATA_SOURCE;
+
+  // 1. Try ESPN via all proxies in parallel
+  const espnTest = 'https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard';
+  logFn && logFn('Testing ESPN connectivity (7 strategies in parallel)...', 'info');
+  try {
+    const result = await raceProxies(espnTest, d => d && (d.events !== undefined || d.leagues !== undefined), logFn);
+    DATA_SOURCE = { kind:'espn', strategy: result.strategy };
+    updateConnBadge('ok', `ESPN via ${result.strategy.label}`);
+    logFn && logFn(`✓ ESPN reachable via ${result.strategy.label}`, 'ok');
+    return DATA_SOURCE;
+  } catch(e) {
+    logFn && logFn('✗ ESPN unreachable. Trying TheSportsDB fallback...', 'warn');
+  }
+
+  // 2. Fall back to TheSportsDB (CORS-enabled by default, no proxy needed)
+  const tsdbTest = 'https://www.thesportsdb.com/api/v1/json/3/all_sports.php';
+  try {
+    const data = await fetchVia({label:'direct', wrap:u=>u}, tsdbTest, 8000);
+    if (data && data.sports) {
+      DATA_SOURCE = { kind:'tsdb', strategy: {label:'direct', wrap:u=>u} };
+      updateConnBadge('ok', 'TheSportsDB (fallback)');
+      logFn && logFn('✓ TheSportsDB reachable (using as fallback)', 'ok');
+      return DATA_SOURCE;
+    }
+    throw new Error('unexpected response');
+  } catch(e) {
+    logFn && logFn('✗ TheSportsDB also unreachable', 'err');
+    // Try TSDB through proxies as last resort
+    try {
+      const result = await raceProxies(tsdbTest, d => d && d.sports, logFn);
+      DATA_SOURCE = { kind:'tsdb', strategy: result.strategy };
+      updateConnBadge('ok', `TheSportsDB via ${result.strategy.label}`);
+      logFn && logFn(`✓ TheSportsDB via ${result.strategy.label}`, 'ok');
+      return DATA_SOURCE;
+    } catch(e2) {
+      updateConnBadge('fail', 'No data source reachable');
+      throw new Error('Both ESPN and TheSportsDB unreachable. Check internet, browser extensions, or run from local server.');
+    }
+  }
+}
+
+// ─── ESPN: fetch one day for a slug ──────────────────────────────────────────
+async function fetchESPNDay(sport, slug, yyyymmdd) {
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${sport}/${slug}/scoreboard?dates=${yyyymmdd}`;
+  if (CACHE.has('e:'+url)) return CACHE.get('e:'+url);
+  const data = await fetchVia(DATA_SOURCE.strategy, url, 12000);
+  CACHE.set('e:'+url, data);
+  return data;
+}
+
+// ─── TSDB: fetch one day for a sport ─────────────────────────────────────────
+async function fetchTSDBDay(sport, dateStr){
+  const url = `https://www.thesportsdb.com/api/v1/json/3/eventsday.php?d=${dateStr}&s=${encodeURIComponent(sport)}`;
+  if (CACHE.has('t:'+url)) return CACHE.get('t:'+url);
+  const data = await fetchVia(DATA_SOURCE.strategy, url, 12000);
+  CACHE.set('t:'+url, data);
+  return data;
+}
+
+// ─── Fetch a league's full week ──────────────────────────────────────────────
+// ─── Per-league ESPN→TSDB fallback ───────────────────────────────────────────
+// Tries ESPN for the league first. If ESPN returns 0 events (e.g. racing
+// endpoints often empty), automatically falls back to TheSportsDB just for
+// that league so F1/NASCAR data shows up.
+async function _fetchLeagueESPN(cfg, lgKey, dates7, logFn) {
+  for (const slug of cfg.slugs) {
+    try {
+      const results = await Promise.allSettled(dates7.map(d => fetchESPNDay(cfg.sport, slug, d)));
+      const events = []; let okCount = 0; const errors = [];
+      results.forEach((r,i) => {
+        if (r.status === 'fulfilled') {
+          okCount++;
+          (r.value.events || []).forEach(ev => events.push(ev));
+        } else {
+          errors.push({date:dates7[i], reason:r.reason?.message});
+        }
+      });
+      if (events.length > 0) {
+        return { events: events.map(ev => parseESPNEvent(ev, lgKey)), slug, source:'espn', errors };
+      }
+      // 0 events from this slug — try next slug if any
+      if (okCount === 0 && cfg.slugs.length > 1) continue;
+    } catch(e) {
+      logFn && logFn(`  ESPN slug ${slug} failed: ${e.message}`, 'warn');
+    }
+  }
+  return { events:[], slug: cfg.slugs[0], source:'espn', errors:[{reason:'no events from ESPN'}] };
+}
+
+async function _fetchLeagueTSDB(cfg, lgKey, dates7, logFn) {
+  const tsdbDates = dates7.map(yymd => `${yymd.slice(0,4)}-${yymd.slice(4,6)}-${yymd.slice(6,8)}`);
+  const acceptedLeagues = new Set([cfg.tsdb.league, ...(cfg.tsdb.altLeagues || [])].map(s => s.toLowerCase()));
+  const results = await Promise.allSettled(tsdbDates.map(d => fetchTSDBDay(cfg.tsdb.sport, d)));
+  const events = []; const errors = [];
+  results.forEach((r,i) => {
+    if (r.status === 'fulfilled') {
+      const evs = (r.value.events || []).filter(ev => acceptedLeagues.has((ev.strLeague||'').toLowerCase()));
+      evs.forEach(ev => events.push(ev));
+    } else {
+      errors.push({date:tsdbDates[i], reason:r.reason?.message});
+    }
+  });
+  return { events: events.map(ev => parseTSDBEvent(ev, lgKey)), slug: cfg.tsdb.league, source:'tsdb', errors };
+}
+
+async function fetchLeagueWeek(lgKey, dates7, logFn){
+  const cfg = ESPNL[lgKey];
+  if (!cfg) return { events:[], errors:[{reason:'unknown league'}] };
+
+  // Step 1: try ESPN first (regardless of session source).
+  // This gives ONE source per game (no duplicates from running both).
+  if (DATA_SOURCE.kind === 'espn') {
+    const espnResult = await _fetchLeagueESPN(cfg, lgKey, dates7, logFn);
+    if (espnResult.events.length > 0) {
+      logFn && logFn(`  ${lgKey}: ${espnResult.events.length} events via ESPN (${espnResult.slug})`, 'dim');
+      return espnResult;
+    }
+    // Step 2: ESPN empty for this league — try TSDB as fallback (for F1/NASCAR mostly)
+    logFn && logFn(`  ${lgKey}: ESPN returned 0 events, trying TSDB fallback...`, 'warn');
+    try {
+      const tsdbResult = await _fetchLeagueTSDB(cfg, lgKey, dates7, logFn);
+      if (tsdbResult.events.length > 0) {
+        logFn && logFn(`  ${lgKey}: ${tsdbResult.events.length} events via TSDB fallback`, 'ok');
+        return tsdbResult;
+      }
+    } catch(e) {
+      logFn && logFn(`  ${lgKey}: TSDB fallback failed (${e.message})`, 'warn');
+    }
+    return espnResult; // empty, but with metadata
+  }
+
+  // Session source is TSDB only (ESPN unreachable globally)
+  if (DATA_SOURCE.kind === 'tsdb') {
+    return await _fetchLeagueTSDB(cfg, lgKey, dates7, logFn);
+  }
+  return { events:[], errors:[{reason:'no data source'}] };
+}
+
+// ─── Parsers ─────────────────────────────────────────────────────────────────
+function parseESPNEvent(ev, lgKey) {
+  const comp = (ev.competitions || [])[0] || {};
+  const venue = comp.venue || {};
+  const addr = venue.address || {};
+  const comps = comp.competitors || [];
+  const home = comps.find(c => c.homeAway === 'home') || {};
+  const away = comps.find(c => c.homeAway === 'away') || {};
+  const stat = ev.status?.type || {};
+  let stFull = addr.state || '';
+  if (stFull.length <= 2 && A2S[stFull.toUpperCase()]) stFull = A2S[stFull.toUpperCase()];
+  const stAbbr = S2A[stFull] || (addr.state||'').toUpperCase().slice(0,2);
+  return {
+    id: ev.id, league: lgKey, date: ev.date,
+    name: ev.name || ev.shortName || '',
+    shortName: ev.shortName || ev.name || '',
+    homeTeam: home.team?.displayName || '',
+    homeShort: home.team?.shortDisplayName || home.team?.name || home.team?.displayName || '',
+    homeAbbr: home.team?.abbreviation || '',
+    awayTeam: away.team?.displayName || '',
+    awayShort: away.team?.shortDisplayName || away.team?.name || away.team?.displayName || '',
+    awayAbbr: away.team?.abbreviation || '',
+    venue: venue.fullName || '',
+    city: addr.city || '',
+    state: stFull,
+    stateAbbr: stAbbr,
+    country: addr.country || '',
+    isLive: stat.state === 'in',
+    isFinal: !!stat.completed,
+  };
+}
+
+function parseTSDBEvent(ev, lgKey) {
+  const city = ev.strCity || '';
+  // Look up state from city map (best-effort, only major sports cities)
+  let state = CITY_STATE[city] || '';
+  if (!state && city) {
+    // Try matching just first word (e.g., "St. Louis" → check "St. Louis" exact)
+    state = CITY_STATE[city.replace(/^St\.?\s+/,'St. ')] || '';
+  }
+  // ESPN-compatible date string
+  const isoDate = ev.strTimestamp || (ev.dateEvent && ev.strTime
+    ? `${ev.dateEvent}T${ev.strTime}` + (ev.strTime.match(/Z$|[+-]\d/) ? '' : 'Z')
+    : ev.dateEvent + 'T00:00:00Z');
+  return {
+    id: ev.idEvent, league: lgKey, date: isoDate,
+    name: ev.strEvent || '',
+    shortName: ev.strEventShort || ev.strEvent || '',
+    homeTeam: ev.strHomeTeam || '',
+    homeShort: ev.strHomeTeam || '',
+    homeAbbr: '',
+    awayTeam: ev.strAwayTeam || '',
+    awayShort: ev.strAwayTeam || '',
+    awayAbbr: '',
+    venue: ev.strVenue || '',
+    city: city,
+    state: state,
+    stateAbbr: S2A[state] || '',
+    country: ev.strCountry || '',
+    isLive: ev.strStatus === 'In Play',
+    isFinal: ev.strStatus === 'Match Finished' || ev.strStatus === 'Finished',
+  };
+}
+
+// ─── Robust dedup: normalized signature catches cross-source duplicates ─────
+// Builds a signature independent of league/source/ID using:
+//   day-bucket + sorted team mascots + venue/city
+// This catches:
+//   - same game returned from multiple ESPN slugs
+//   - same game returned by ESPN AND TSDB (with different IDs)
+//   - home/away ordering differences between sources
+//   - adjacent-day requests catching the same late-night game twice
+function gameSignature(ev) {
+  if (!ev) return '';
+  // Day bucket: round to nearest day in venue's timezone (best-effort: ISO date)
+  const d = ev.date ? new Date(ev.date) : null;
+  const dayBucket = d && !isNaN(d) ? d.toISOString().slice(0,10) : '';
+  // Use last word of each team name (mascot) — catches "Yankees" matching "New York Yankees"
+  const mascot = s => {
+    const t = (s||'').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim();
+    if (!t) return '';
+    const parts = t.split(/\s+/);
+    return parts[parts.length-1] || '';
+  };
+  const teams = [mascot(ev.homeTeam || ev.homeShort), mascot(ev.awayTeam || ev.awayShort)]
+    .filter(Boolean).sort().join('|');
+  const venue = (ev.venue || ev.city || '').toLowerCase().replace(/[^a-z0-9]/g,'');
+  return `${dayBucket}|${teams}|${venue}`;
+}
+function dedup(events){
+  if (!events || !events.length) return events;
+  const seen = new Map(); // signature -> event
+  events.forEach(ev => {
+    const sig = gameSignature(ev);
+    if (!sig) { seen.set(`__noid_${Math.random()}`, ev); return; }
+    if (!seen.has(sig)) { seen.set(sig, ev); return; }
+    // Tie-breaker: prefer the entry with more populated fields (venue, city, state)
+    const existing = seen.get(sig);
+    const score = e => (e.venue?2:0) + (e.city?1:0) + (e.state?1:0) + (e.id?1:0);
+    if (score(ev) > score(existing)) seen.set(sig, ev);
+  });
+  return [...seen.values()];
+}
+
+// ─── Resolve a venue's IANA timezone from city/state/country ─────────────────
+const VENUE_TZ = {
+  // East
+  'New York':'America/New_York','Bronx':'America/New_York','Brooklyn':'America/New_York','Queens':'America/New_York','Buffalo':'America/New_York','Boston':'America/New_York','Philadelphia':'America/New_York','Pittsburgh':'America/New_York','Washington':'America/New_York','Baltimore':'America/New_York','Atlanta':'America/New_York','Miami':'America/New_York','Orlando':'America/New_York','Tampa':'America/New_York','Charlotte':'America/New_York','Cleveland':'America/New_York','Cincinnati':'America/New_York','Columbus':'America/New_York','Detroit':'America/Detroit','Indianapolis':'America/Indiana/Indianapolis','Nashville':'America/Chicago','Newark':'America/New_York','East Rutherford':'America/New_York','Foxborough':'America/New_York','Landover':'America/New_York','Jacksonville':'America/New_York','Raleigh':'America/New_York','Sunrise':'America/New_York','Fort Lauderdale':'America/New_York','Miami Gardens':'America/New_York','Inglewood':'America/Los_Angeles','Uniondale':'America/New_York','Elmont':'America/New_York',
+  // Central
+  'Chicago':'America/Chicago','Houston':'America/Chicago','Dallas':'America/Chicago','Arlington':'America/Chicago','Frisco':'America/Chicago','San Antonio':'America/Chicago','Austin':'America/Chicago','Kansas City':'America/Chicago','Milwaukee':'America/Chicago','Minneapolis':'America/Chicago','St. Paul':'America/Chicago','St. Louis':'America/Chicago','Memphis':'America/Chicago','New Orleans':'America/Chicago','Oklahoma City':'America/Chicago','Green Bay':'America/Chicago','Bridgeview':'America/Chicago','Madison':'America/Chicago','Joliet':'America/Chicago','Brooklyn (MI)':'America/Detroit','St. Petersburg':'America/New_York',
+  // Mountain
+  'Denver':'America/Denver','Salt Lake City':'America/Denver','Phoenix':'America/Phoenix','Glendale':'America/Phoenix','Tempe':'America/Phoenix','Henderson':'America/Los_Angeles','Sandy':'America/Denver','Commerce City':'America/Denver',
+  // Pacific
+  'Los Angeles':'America/Los_Angeles','Anaheim':'America/Los_Angeles','Carson':'America/Los_Angeles','San Francisco':'America/Los_Angeles','Oakland':'America/Los_Angeles','San Jose':'America/Los_Angeles','Santa Clara':'America/Los_Angeles','San Diego':'America/Los_Angeles','Sacramento':'America/Los_Angeles','Seattle':'America/Los_Angeles','Portland':'America/Los_Angeles','Las Vegas':'America/Los_Angeles','Fontana':'America/Los_Angeles','Sonoma':'America/Los_Angeles','Long Pond':'America/New_York','Watkins Glen':'America/New_York',
+  // Hawaii / Alaska
+  'Honolulu':'Pacific/Honolulu','Anchorage':'America/Anchorage',
+  // Canada
+  'Toronto':'America/Toronto','Montreal':'America/Toronto','Ottawa':'America/Toronto','Winnipeg':'America/Winnipeg','Calgary':'America/Edmonton','Edmonton':'America/Edmonton','Vancouver':'America/Vancouver',
+  // NASCAR / racing tracks
+  'Daytona Beach':'America/New_York','Talladega':'America/Chicago','Bristol':'America/New_York','Concord':'America/New_York','Dover':'America/New_York','Loudon':'America/New_York','Homestead':'America/New_York','Avondale':'America/Phoenix','Fort Worth':'America/Chicago','Hampton':'America/New_York','Darlington':'America/New_York','Martinsville':'America/New_York','Richmond':'America/New_York','North Wilkesboro':'America/New_York','Lebanon':'America/Chicago','Knoxville':'America/Chicago','Madison (IL)':'America/Chicago'
+};
+const STATE_TZ = {
+  // Default state-level timezone fallback
+  'Alabama':'America/Chicago','Alaska':'America/Anchorage','Arizona':'America/Phoenix','Arkansas':'America/Chicago','California':'America/Los_Angeles','Colorado':'America/Denver','Connecticut':'America/New_York','Delaware':'America/New_York','Florida':'America/New_York','Georgia':'America/New_York','Hawaii':'Pacific/Honolulu','Idaho':'America/Boise','Illinois':'America/Chicago','Indiana':'America/Indiana/Indianapolis','Iowa':'America/Chicago','Kansas':'America/Chicago','Kentucky':'America/New_York','Louisiana':'America/Chicago','Maine':'America/New_York','Maryland':'America/New_York','Massachusetts':'America/New_York','Michigan':'America/Detroit','Minnesota':'America/Chicago','Mississippi':'America/Chicago','Missouri':'America/Chicago','Montana':'America/Denver','Nebraska':'America/Chicago','Nevada':'America/Los_Angeles','New Hampshire':'America/New_York','New Jersey':'America/New_York','New Mexico':'America/Denver','New York':'America/New_York','North Carolina':'America/New_York','North Dakota':'America/Chicago','Ohio':'America/New_York','Oklahoma':'America/Chicago','Oregon':'America/Los_Angeles','Pennsylvania':'America/New_York','Rhode Island':'America/New_York','South Carolina':'America/New_York','South Dakota':'America/Chicago','Tennessee':'America/Chicago','Texas':'America/Chicago','Utah':'America/Denver','Vermont':'America/New_York','Virginia':'America/New_York','Washington':'America/Los_Angeles','Washington D.C.':'America/New_York','West Virginia':'America/New_York','Wisconsin':'America/Chicago','Wyoming':'America/Denver'
+};
+function venueTZ(g){
+  if (!g) return null;
+  if (g.city && VENUE_TZ[g.city]) return VENUE_TZ[g.city];
+  if (g.state && STATE_TZ[g.state]) return STATE_TZ[g.state];
+  return null;
+}
+const VIEWER_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return null; } })();
+function fmtTinTZ(s, tz){
+  if (!s) return '';
+  try {
+    const opts = { hour:'numeric', minute:'2-digit', timeZoneName:'short' };
+    if (tz) opts.timeZone = tz;
+    return new Date(s).toLocaleTimeString('en-US', opts);
+  } catch { return ''; }
+}
+// Render a game's time as "venueTime · localTime" if they differ
+function fmtGameTime(g){
+  const local = fmtTinTZ(g.date, null); // browser default (viewer's local)
+  const venue = venueTZ(g);
+  if (!venue || !VIEWER_TZ || venue === VIEWER_TZ) return local;
+  const venueT = fmtTinTZ(g.date, venue);
+  if (!venueT || venueT === local) return local;
+  return `${venueT} <span style="color:var(--muted)">@ venue</span> &middot; ${local} <span style="color:var(--muted)">local</span>`;
+}
+
+// ─── Team matching ───────────────────────────────────────────────────────────
+function norm(s){ return (s||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+function lastWords(s, n=2){ return (s||'').trim().split(/\s+/).slice(-n).join(' '); }
+function matchTeam(game, name){
+  const target = norm(name);
+  if (!target || target.length < 3) return false;
+  const fields = [game.homeTeam, game.awayTeam, game.homeShort, game.awayShort, game.homeAbbr, game.awayAbbr]
+                 .map(norm).filter(Boolean);
+  // 1. Exact match works for any field length (including short abbreviations like NE, NY)
+  if (fields.some(f => f === target)) return true;
+  // 2. Substring match — both sides need length >= 4 to avoid false positives.
+  //    Without this, Revolution's "NE" abbrev matches "newyorkredbulls" via
+  //    target.includes("ne"), wrongly attributing Revolution games to Red Bulls.
+  if (fields.some(f => f.length >= 4 && (f.includes(target) || target.includes(f)))) return true;
+  // 3. Mascot match (last word of search name) — needs both sides 4+ chars
+  const mascot = norm(lastWords(name, 1));
+  if (mascot.length >= 4 && fields.some(f => f.length >= 4 && f.includes(mascot))) return true;
+  // 4. Last 2 words (handles "Red Bulls", "Red Sox", "Blue Jays")
+  const last2 = norm(lastWords(name, 2));
+  if (last2.length >= 6 && fields.some(f => f.length >= 4 && f.includes(last2))) return true;
+  return false;
+}
+function homeAway(game, name){
+  const target = norm(name);
+  if (!target || target.length < 3) return '';
+  const homeF = [game.homeTeam, game.homeShort, game.homeAbbr].map(norm).filter(Boolean);
+  const awayF = [game.awayTeam, game.awayShort, game.awayAbbr].map(norm).filter(Boolean);
+  // Exact match first — handles any-length fields cleanly
+  if (homeF.some(f => f === target)) return 'home';
+  if (awayF.some(f => f === target)) return 'away';
+  // Substring match with length floor of 4 (prevents the NE→Red Bulls bug)
+  const m = (fs) => fs.some(f => f.length >= 4 && (f.includes(target) || target.includes(f)));
+  if (m(homeF)) return 'home';
+  if (m(awayF)) return 'away';
+  // Mascot fallback — also restricted to long fields
+  const mascot = norm(lastWords(name, 1));
+  if (mascot.length >= 4) {
+    if (homeF.some(f => f.length >= 4 && f.includes(mascot))) return 'home';
+    if (awayF.some(f => f.length >= 4 && f.includes(mascot))) return 'away';
+  }
+  return '';
+}
+function opponent(game, name){
+  return homeAway(game,name)==='home' ? (game.awayTeam || game.awayShort) : (game.homeTeam || game.homeShort);
+}
+
+// ─── Resolve impossible "team plays in two cities/states same day" ──────────
+// Real doubleheaders happen at the same venue. If the same team appears twice
+// in one day at different venues/cities, drop the inconsistent entries
+// (keeps the entry whose homeAway+venue is most consistent with the rest of the week).
+function resolveTeamDayConflicts(games, teamName){
+  if (!games || games.length < 2) return games;
+  // Group by date (YYYY-MM-DD)
+  const byDay = {};
+  games.forEach(g => { const dk = dayOf(g.date); (byDay[dk] = byDay[dk] || []).push(g); });
+  const kept = [];
+  let removed = 0;
+  Object.values(byDay).forEach(group => {
+    if (group.length === 1) { kept.push(group[0]); return; }
+    // Multiple games same day. If all same venue (real doubleheader), keep all.
+    const venues = new Set(group.map(g => (g.venue||'').toLowerCase()));
+    const cities = new Set(group.map(g => (g.city||'').toLowerCase()));
+    if (venues.size <= 1 && cities.size <= 1) { group.forEach(g => kept.push(g)); return; }
+    // Genuine conflict: same team can't be in 2 cities. Pick the one with the
+    // most-confident match — prefer entries with a non-empty venue + city, then
+    // earliest scheduled start time as tiebreaker.
+    const scored = group.map(g => ({
+      g, score: (g.venue?2:0) + (g.city?1:0) + (g.state?1:0),
+      t: new Date(g.date).getTime() || Infinity
+    }));
+    scored.sort((a,b) => b.score - a.score || a.t - b.t);
+    kept.push(scored[0].g);
+    removed += group.length - 1;
+  });
+  if (removed > 0) console.warn(`[${teamName}] removed ${removed} impossible same-day duplicate(s)`);
+  return kept.sort((a,b) => new Date(a.date) - new Date(b.date));
+}
+
+// ─── Date helpers ─────────────────────────────────────────────────────────────
+function fmtD(d){ return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'}); }
+function fmtS(s){ if(!s)return''; return new Date(s).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+function fmtT(s){ if(!s)return''; try{return new Date(s).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZoneName:'short'});}catch{return ''} }
+function ex(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function dayOf(s){ try{return new Date(s).toISOString().slice(0,10);}catch{return s;} }
+function yyyymmdd(d){ return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function week7(start){ return weekN(start, 7); }
+function weekN(start, n){ return Array.from({length:n},(_,i)=>yyyymmdd(addDays(start,i))); }
+
+// ─── Connection badge ─────────────────────────────────────────────────────────
+function updateConnBadge(state, msg){
+  const el = document.getElementById('connBadge');
+  el.className = 'conn conn-'+state;
+  el.title = msg || '';
+  el.querySelector('.conn-text').textContent =
+    state==='ok' ? `Live: ${msg||'connected'}` :
+    state==='fail' ? 'Unreachable — click to retry' :
+    'Testing...';
+}
+async function testConnection(){
+  updateConnBadge('pending', 'Testing all data sources...');
+  DATA_SOURCE = null;
+  CACHE.clear();
+  try {
+    await testDataSource((m,c)=>console.log('[conn]', c||'', m));
+  } catch(e) {
+    console.error(e);
+  }
+}
+// Auto-test on page load
+window.addEventListener('load', () => {
+  setTimeout(() => { testConnection().catch(()=>{}); }, 100);
+});
+
+// ─── Logs ────────────────────────────────────────────────────────────────────
+function pShow(s,v){ const el=document.getElementById('prog'+s); if(el) el.style.display=v?'block':'none'; }
+function pLog(s,msg,cls=''){
+  const el=document.getElementById('prog'+s+'Body');
+  if(!el) return;
+  const d=document.createElement('div');
+  if(cls) d.className=cls;
+  d.textContent=msg;
+  el.appendChild(d); el.scrollTop=el.scrollHeight;
+}
+function pClear(s){ const el=document.getElementById('prog'+s+'Body'); if(el) el.innerHTML=''; }
+function dLog(s,msg){ const el=document.getElementById('dbg'+s); if(el){ el.textContent += msg+'\n'; el.scrollTop=el.scrollHeight; } }
+function dClear(s){ const el=document.getElementById('dbg'+s); if(el) el.textContent=''; }
+function showMsg(id,t,html){ const e=document.getElementById(id); if(html) e.innerHTML=t; else e.textContent=t; e.classList.add('on'); e.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+function hideMsg(id){ const e=document.getElementById(id); if(e) e.classList.remove('on'); }
+function clearAll(){
+  document.getElementById('rs').style.display='none';
+  document.getElementById('rb').innerHTML='';
+  ['eA','wA','iA','eB','wB','iB','eC','wC','iC','eD','wD','iD'].forEach(hideMsg);
+  ['A','B','C','D'].forEach(s=>pShow(s,false));
+}
+function setL(s,on,lbl){
+  const btn=document.getElementById('btn'+s), txt=document.getElementById('bt'+s);
+  if(!btn) return;
+  btn.disabled=on;
+  txt.innerHTML=on?`<span class="spin"></span>&nbsp;${ex(lbl||'Loading...')}`:({A:'Find Overlaps',B:'Find All Games',C:'Show Schedule',D:'Find Clusters'})[s];
+  pShow(s,on); if(!on) pClear(s);
+}
+
+// ─── UI ───────────────────────────────────────────────────────────────────────
+function fillTeams(side){
+  const lg=document.getElementById('lg'+side).value, sel=document.getElementById('tm'+side);
+  sel.innerHTML='';
+  if(!lg){ sel.innerHTML='<option value="">Select league first...</option>'; sel.disabled=true; return; }
+  sel.disabled=false;
+  sel.innerHTML='<option value="">Select team...</option>';
+  (TEAMS[lg]||[]).forEach(t=>{ const o=document.createElement('option'); o.value=o.textContent=t; sel.appendChild(o); });
+}
+function switchTab(m){
+  ['A','B','C','D'].forEach(x=>{
+    const p=document.getElementById('pn'+x), t=document.getElementById('tb'+x);
+    if(p) p.classList.toggle('on',x===m);
+    if(t) t.classList.toggle('on',x===m);
+  });
+  clearAll();
+}
+function toggleDebug(side){
+  const panel=document.getElementById('dbgPanel'+side), arrow=document.getElementById('dbgArrow'+side);
+  if(!panel) return;
+  const open=panel.classList.toggle('on');
+  arrow.classList.toggle('open',open);
+}
+function updateFilterUIv(){
+  const mode=document.getElementById('filtModeD').value;
+  document.getElementById('filtCityWrap').style.display = mode==='city' ? '' : 'none';
+  document.getElementById('filtStateWrap').style.display = mode==='state' ? '' : 'none';
+}
+if(location.protocol==='file:') document.getElementById('fw').classList.add('on');
+const today = new Date().toISOString().slice(0,10);
+['wkA','wkB','wkC','wkD'].forEach(id => { const el=document.getElementById(id); if(el) el.value=today; });
+
+// ─── Common ensure-data-source ───────────────────────────────────────────────
+async function ensureSource(side){
+  if (DATA_SOURCE) return DATA_SOURCE;
+  pLog(side,'No active data source — testing connectivity...','info');
+  return await testDataSource((m,c)=>pLog(side,m,c));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MODE A — Two Teams
+// ═══════════════════════════════════════════════════════════════════════════════
+async function runA(){
+  clearAll(); ['eA','wA','iA'].forEach(hideMsg);
+  const lgA=document.getElementById('lgA').value, tmA=document.getElementById('tmA').value;
+  const lgB=document.getElementById('lgB').value, tmB=document.getElementById('tmB').value;
+  const wk=document.getElementById('wkA').value;
+  const range=parseInt(document.getElementById('rngA').value,10) || 7;
+  if(!lgA||!tmA){showMsg('eA','Select a league and team for Team A.');return;}
+  if(!lgB||!tmB){showMsg('eA','Select a league and team for Team B.');return;}
+  if(!wk){showMsg('eA','Select a start date.');return;}
+
+  const start=new Date(wk+'T12:00:00'), dates=weekN(start,range);
+  pClear('A'); dClear('A');
+  setL('A',true,'Connecting...');
+
+  try {
+    await ensureSource('A');
+    pLog('A',`Source: ${DATA_SOURCE.kind.toUpperCase()} via ${DATA_SOURCE.strategy.label}`,'info');
+    pLog('A',`Period: ${dates[0]} → ${dates[dates.length-1]} (${range} days)`,'info');
+    dLog('A',`=== ${tmA} (${lgA}) vs ${tmB} (${lgB}) [${range}d] ===`);
+    dLog('A',`Source: ${DATA_SOURCE.kind} | Strategy: ${DATA_SOURCE.strategy.label}`);
+
+    const isRA=lgA==='F1'||lgA==='NASCAR', isRB=lgB==='F1'||lgB==='NASCAR';
+    const sameLg = lgA===lgB;
+
+    pLog('A',`Fetching ${lgA}...`);
+    const resA = await fetchLeagueWeek(lgA, dates, (m,c)=>pLog('A',m,c));
+    const evA = dedup(resA.events);
+    pLog('A',`✓ ${lgA}: ${evA.length} events`,'ok');
+    dLog('A',`${lgA}: ${evA.length} events (slug=${resA.slug})`);
+    evA.slice(0,4).forEach(e=>dLog('A',`  ${e.shortName} | ${e.date} | ${e.homeTeam} vs ${e.awayTeam} | ${e.city},${e.state}`));
+
+    let evB = evA;
+    if(!sameLg){
+      pLog('A',`Fetching ${lgB}...`);
+      const resB = await fetchLeagueWeek(lgB, dates, (m,c)=>pLog('A',m,c));
+      evB = dedup(resB.events);
+      pLog('A',`✓ ${lgB}: ${evB.length} events`,'ok');
+      dLog('A',`${lgB}: ${evB.length} events (slug=${resB.slug})`);
+      evB.slice(0,4).forEach(e=>dLog('A',`  ${e.shortName} | ${e.date} | ${e.homeTeam} vs ${e.awayTeam} | ${e.city},${e.state}`));
+    }
+
+    const gA = isRA ? evA : resolveTeamDayConflicts(evA.filter(g=>matchTeam(g,tmA)), tmA);
+    const gB = isRB ? evB : resolveTeamDayConflicts(evB.filter(g=>matchTeam(g,tmB)), tmB);
+    gA.sort((a,b)=>new Date(a.date)-new Date(b.date));
+    gB.sort((a,b)=>new Date(a.date)-new Date(b.date));
+    pLog('A',`${tmA}: ${gA.length} game(s)`);
+    pLog('A',`${tmB}: ${gB.length} game(s)`);
+
+    const mapB={};
+    gB.forEach(g=>{ const dk=dayOf(g.date); (mapB[dk]=mapB[dk]||[]).push(g); });
+    const overlaps=[], seenOv=new Set();
+    gA.forEach(ga=>{
+      (mapB[dayOf(ga.date)]||[]).forEach(gb=>{
+        const cit=ga.city&&gb.city&&ga.city.toLowerCase()===gb.city.toLowerCase();
+        const sta=ga.state&&gb.state&&ga.state===gb.state&&!cit;
+        if(!cit&&!sta) return;
+        const k=`${dayOf(ga.date)}|${ga.id}|${gb.id}`;
+        if(seenOv.has(k))return; seenOv.add(k);
+        overlaps.push({type:cit?'city':'state',location:cit?`${ga.city}, ${ga.stateAbbr||ga.state}`:ga.state,date:ga.date,ga,gb});
+      });
+    });
+
+    if(overlaps.length) pLog('A',`🔥 ${overlaps.length} overlap(s)!`,'ok');
+    if(!gA.length&&!gB.length) showMsg('iA',`No games found for either team. May be off-season or schedule not yet released.`);
+    else if(!gA.length) showMsg('iA',`No games found for ${tmA}. Check the debug log below to see raw data.`);
+    else if(!gB.length) showMsg('iA',`No games found for ${tmB}. Check the debug log below to see raw data.`);
+    renderA(gA,gB,overlaps,tmA,lgA,tmB,lgB,start,isRA,isRB,range);
+  } catch(e){
+    pLog('A','❌ '+e.message,'err');
+    showMsg('eA','Connection failed: '+e.message,false);
+  } finally { setL('A',false); }
+}
+
+function statusBdg(g){
+  if(g.isLive) return '<span class="bdg blv">● Live</span>';
+  if(g.isFinal) return '<span class="bdg bfn">Final</span>';
+  return '';
+}
+function gameLabel(g){ return `${ex(g.awayShort||g.awayTeam||'TBD')} @ ${ex(g.homeShort||g.homeTeam||'TBD')}`; }
+
+function renderA(gA,gB,overlaps,tA,lA,tB,lB,start,isRA,isRB,range){
+  const end=addDays(start,(range||7)-1);
+  const srcLabel = DATA_SOURCE.kind==='espn' ? 'ESPN' : 'TheSportsDB';
+  let h='';
+  h+=`<div class="src-bar">&#9679;&nbsp;<strong>Live ${ex(srcLabel)} data</strong>&nbsp;&middot;&nbsp;${ex(fmtD(start))} &ndash; ${ex(fmtD(end))}&nbsp;&middot;&nbsp;<span class="via">via ${ex(DATA_SOURCE.strategy.label)}</span></div>`;
+  h+=`<div class="sr">
+    <div class="sc"><strong>${gA.length}</strong>${ex(tA.split(' ').pop())} ${isRA?'race(s)':'game(s)'}</div>
+    <div class="sc"><strong>${gB.length}</strong>${ex(tB.split(' ').pop())} ${isRB?'race(s)':'game(s)'}</div>
+    <div class="sc ${overlaps.length?'hi':'ok'}"><strong>${overlaps.length}</strong>overlap${overlaps.length!==1?'s':''}</div>
+  </div>`;
+  h+=`<div class="rcard"><div class="rch rch-ov">🔥&nbsp; ${overlaps.length?overlaps.length+' Overlap'+(overlaps.length>1?'s':'')+ ' Found':'No Overlaps Found'}</div>`;
+  if(overlaps.length){
+    overlaps.forEach(o=>{
+      h+=`<div class="gr">
+        <div class="gd">${o.type==='city'?'🏙 City':'🗺 State'}<br><small>${ex(fmtS(o.date))}</small></div>
+        <div class="gm"><div class="ov-loc">${ex(o.location)}</div>
+        <div class="ov-gs">
+          <div class="ov-g"><span class="ovd ovd-a"></span><span>${gameLabel(o.ga)} &middot; ${ex(o.ga.venue)} &middot; <span class="time-stack">${fmtGameTime(o.ga)}</span></span></div>
+          <div class="ov-g"><span class="ovd ovd-b"></span><span>${gameLabel(o.gb)} &middot; ${ex(o.gb.venue)} &middot; <span class="time-stack">${fmtGameTime(o.gb)}</span></span></div>
+        </div></div>
+      </div>`;
+    });
+  } else h+=`<div class="nc">Both teams in different cities &amp; states all week.</div>`;
+  h+=`</div>`;
+
+  const teamCard=(games,label,cls,name,isRacing)=>{
+    let t=`<div class="rcard"><div class="rch ${cls}">${ex(label)}</div>`;
+    if(games.length) games.forEach(g=>{
+      const ha=isRacing?'':homeAway(g,name), opp=isRacing?'':opponent(g,name);
+      t+=`<div class="gr">
+        <div class="gd">${fmtS(g.date)}</div>
+        <div class="gm">
+          <div class="gt">${isRacing?ex(g.name):(ha==='home'?'vs ':'@ ')+ex(opp)}
+            ${isRacing?'':ha==='home'?'<span class="bdg bh">HOME</span>':ha==='away'?'<span class="bdg ba">AWAY</span>':''}
+            ${statusBdg(g)}</div>
+          <div class="gs">${ex([g.venue,[g.city,g.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
+          <div class="gtime">${fmtGameTime(g)}</div>
+        </div></div>`;
+    }); else t+=`<div class="nc">No games found this week.</div>`;
+    return t+`</div>`;
+  };
+  h+=teamCard(gA,`🔵 ${tA} — ${lA}`,'rch-a',tA,isRA);
+  h+=teamCard(gB,`🔴 ${tB} — ${lB}`,'rch-b',tB,isRB);
+  document.getElementById('rb').innerHTML=h;
+  document.getElementById('rs').style.display='block';
+  document.getElementById('rs').scrollIntoView({behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MODE B — By State
+// ═══════════════════════════════════════════════════════════════════════════════
+async function runB(){
+  clearAll(); ['eB','wB','iB'].forEach(hideMsg);
+  const state=document.getElementById('ss').value, wk=document.getElementById('wkB').value;
+  if(!state){showMsg('eB','Select a US state.');return;}
+  if(!wk){showMsg('eB','Select a week start date.');return;}
+  const start=new Date(wk+'T12:00:00'), dates=week7(start), stAbbr=S2A[state]||'';
+  pClear('B'); dClear('B');
+  setL('B',true,'Connecting...');
+  try {
+    await ensureSource('B');
+    pLog('B',`Source: ${DATA_SOURCE.kind.toUpperCase()} via ${DATA_SOURCE.strategy.label}`,'info');
+    pLog('B',`Period: ${dates[0]} → ${dates[6]} · State: ${state}`,'info');
+    dLog('B',`=== ${state} · ${dates[0]}-${dates[6]} ===`);
+
+    const leagueKeys=Object.keys(ESPNL);
+    const results=await Promise.allSettled(
+      leagueKeys.map(async lg=>{
+        const res=await fetchLeagueWeek(lg,dates,(m,c)=>pLog('B',m,c));
+        const events=dedup(res.events);
+        pLog('B',`✓ ${lg}: ${events.length}`,'ok');
+        dLog('B',`${lg}: ${events.length} events`);
+        return [lg,events];
+      })
+    );
+    const byLeague={}; let total=0;
+    results.forEach(r=>{
+      if(r.status!=='fulfilled') return;
+      const [lg,events]=r.value;
+      const matched=events.filter(g=>g.state===state || g.stateAbbr===stAbbr);
+      matched.sort((a,b)=>new Date(a.date)-new Date(b.date));
+      byLeague[lg]=matched; total+=matched.length;
+      if(matched.length) dLog('B',`  → ${lg}: ${matched.length} in ${state}`);
+    });
+    pLog('B', total?`Found ${total} event(s)!`:'No events.', total?'ok':'warn');
+    if(!total) showMsg('iB',`No pro sports in ${state} this week.`);
+    renderB(byLeague,state,start,addDays(start,6),total);
+  } catch(e){
+    pLog('B','❌ '+e.message,'err');
+    showMsg('eB','Connection failed: '+e.message);
+  } finally { setL('B',false); }
+}
+function renderB(byLeague,state,start,end,total){
+  const active=Object.values(byLeague).filter(a=>a&&a.length).length;
+  const srcLabel = DATA_SOURCE.kind==='espn' ? 'ESPN' : 'TheSportsDB';
+  let h='';
+  h+=`<div class="src-bar">&#9679;&nbsp;<strong>Live ${ex(srcLabel)} data</strong>&nbsp;&middot;&nbsp;${ex(fmtD(start))} &ndash; ${ex(fmtD(end))}&nbsp;&middot;&nbsp;<span class="via">via ${ex(DATA_SOURCE.strategy.label)}</span></div>`;
+  h+=`<div class="sr">
+    <div class="sc"><strong>${total}</strong>total events</div>
+    <div class="sc"><strong>${active}</strong>league${active!==1?'s':''} active</div>
+  </div>`;
+  h+=`<div class="rcard"><div class="rch rch-st">📍&nbsp; ${ex(state)}</div>`;
+  if(!total) h+=`<div class="nc">No events found in ${ex(state)} this week.</div>`;
+  else Object.entries(byLeague).forEach(([lg,games])=>{
+    if(!games||!games.length) return;
+    h+=`<div class="lsep">${LG_ICON[lg]||'🏟'}&nbsp;${lg}&nbsp;<span style="color:var(--muted);font-weight:400;letter-spacing:0;">— ${games.length}</span></div>`;
+    games.forEach(g=>{
+      h+=`<div class="gr">
+        <div class="gd">${fmtS(g.date)}</div>
+        <div class="gm">
+          <div class="gt">${ex(g.awayShort||g.awayTeam||'TBD')} <span style="color:var(--muted);font-weight:400">@</span> ${ex(g.homeShort||g.homeTeam||'TBD')}${statusBdg(g)}</div>
+          <div class="gs">${ex([g.venue,g.city].filter(Boolean).join(' · '))}</div>
+          <div class="gtime">${fmtGameTime(g)}</div>
+        </div></div>`;
+    });
+  });
+  h+=`</div>`;
+  document.getElementById('rb').innerHTML=h;
+  document.getElementById('rs').style.display='block';
+  document.getElementById('rs').scrollIntoView({behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MODE C — Team Schedule
+// ═══════════════════════════════════════════════════════════════════════════════
+async function runC(){
+  clearAll(); ['eC','wC','iC'].forEach(hideMsg);
+  const lg=document.getElementById('lgC').value, tm=document.getElementById('tmC').value;
+  const wk=document.getElementById('wkC').value;
+  if(!lg||!tm){showMsg('eC','Select a league and team.');return;}
+  if(!wk){showMsg('eC','Select a week start date.');return;}
+  const start=new Date(wk+'T12:00:00'), dates=week7(start);
+  pClear('C'); dClear('C');
+  setL('C',true,'Connecting...');
+  const isRacing = lg==='F1'||lg==='NASCAR';
+  try {
+    await ensureSource('C');
+    pLog('C',`Source: ${DATA_SOURCE.kind.toUpperCase()} via ${DATA_SOURCE.strategy.label}`,'info');
+    pLog('C',`Fetching ${lg}...`);
+    const res = await fetchLeagueWeek(lg, dates, (m,c)=>pLog('C',m,c));
+    const events = dedup(res.events);
+    pLog('C',`✓ ${events.length} events`,'ok');
+    dLog('C',`${lg}: ${events.length} events (slug=${res.slug})`);
+    events.slice(0,8).forEach(e=>dLog('C',`  ${e.shortName} | ${e.date} | ${e.homeTeam} vs ${e.awayTeam}`));
+
+    const games = isRacing ? events : resolveTeamDayConflicts(events.filter(g=>matchTeam(g,tm)), tm);
+    games.sort((a,b)=>new Date(a.date)-new Date(b.date));
+    pLog('C',`${tm}: ${games.length} matched`);
+    if(!games.length) showMsg('iC',`No games found for ${tm} this week.`);
+    renderC(games, tm, lg, start, isRacing);
+  } catch(e){
+    pLog('C','❌ '+e.message,'err');
+    showMsg('eC','Connection failed: '+e.message);
+  } finally { setL('C',false); }
+}
+function renderC(games, tm, lg, start, isRacing){
+  const srcLabel = DATA_SOURCE.kind==='espn' ? 'ESPN' : 'TheSportsDB';
+  let h='';
+  h+=`<div class="src-bar">&#9679;&nbsp;<strong>Live ${ex(srcLabel)} data</strong>&nbsp;&middot;&nbsp;${ex(fmtD(start))} &ndash; ${ex(fmtD(addDays(start,6)))}&nbsp;&middot;&nbsp;<span class="via">via ${ex(DATA_SOURCE.strategy.label)}</span></div>`;
+  const homeCount = isRacing?0:games.filter(g=>homeAway(g,tm)==='home').length;
+  const awayCount = isRacing?0:games.filter(g=>homeAway(g,tm)==='away').length;
+  h+=`<div class="sr"><div class="sc"><strong>${games.length}</strong>total ${isRacing?'race(s)':'games'}</div>`;
+  if(!isRacing){ h+=`<div class="sc"><strong>${homeCount}</strong>home</div><div class="sc"><strong>${awayCount}</strong>away</div>`; }
+  h+=`</div>`;
+  const byDay={};
+  games.forEach(g=>{ const dk=dayOf(g.date); (byDay[dk]=byDay[dk]||[]).push(g); });
+  for(let i=0;i<7;i++){
+    const d = addDays(start,i), dk=d.toISOString().slice(0,10);
+    const dayGames = byDay[dk] || [];
+    h+=`<div class="sched-day">
+      <div class="sched-day-h"><span>${ex(fmtD(d))}</span><span class="sub">${dayGames.length?dayGames.length+' game'+(dayGames.length>1?'s':''):'no games'}</span></div>`;
+    if(dayGames.length){
+      dayGames.forEach(g=>{
+        const ha=isRacing?'':homeAway(g,tm), opp=isRacing?'':opponent(g,tm);
+        h+=`<div class="gr">
+          <div class="gd">${ex(fmtTinTZ(g.date,null))}</div>
+          <div class="gm"><div class="gt">${isRacing?ex(g.name):(ha==='home'?'vs ':'@ ')+ex(opp)}
+            ${isRacing?'':ha==='home'?'<span class="bdg bh">HOME</span>':ha==='away'?'<span class="bdg ba">AWAY</span>':''}
+            ${statusBdg(g)}</div>
+            <div class="gs">${ex([g.venue,[g.city,g.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
+            <div class="gtime">${fmtGameTime(g)}</div>
+          </div></div>`;
+      });
+    } else h+=`<div class="sched-noday">— Off day —</div>`;
+    h+=`</div>`;
+  }
+  document.getElementById('rb').innerHTML=`<div class="rcard"><div class="rch rch-c">📅&nbsp; ${ex(tm)} — ${ex(lg)} &middot; Week of ${ex(fmtD(start))}</div></div>` + h;
+  document.getElementById('rs').style.display='block';
+  document.getElementById('rs').scrollIntoView({behavior:'smooth'});
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MODE D — Cluster Finder (any 2+ teams in same city/state on same day)
+// ═══════════════════════════════════════════════════════════════════════════════
+async function runD(){
+  clearAll(); ['eD','wD','iD'].forEach(hideMsg);
+  const wk = document.getElementById('wkD').value;
+  const range = parseInt(document.getElementById('rngD').value, 10) || 7;
+  const minSize = parseInt(document.getElementById('minD').value, 10);
+  const groupMode = document.getElementById('grpD').value; // 'city' or 'state'
+  const filterMode = document.getElementById('filtModeD').value; // 'any' | 'city' | 'state'
+  const filterCity = (document.getElementById('filtCityD').value || '').trim();
+  const filterState = document.getElementById('filtStateD').value;
+  if (!wk) { showMsg('eD', 'Select a start date.'); return; }
+  if (filterMode === 'city' && !filterCity) { showMsg('eD', 'Enter a city name to filter by.'); return; }
+  if (filterMode === 'state' && !filterState) { showMsg('eD', 'Select a state to filter by.'); return; }
+
+  const start = new Date(wk + 'T12:00:00'), dates = weekN(start, range);
+  pClear('D'); dClear('D');
+  setL('D', true, 'Sweeping all 7 leagues...');
+
+  try {
+    await ensureSource('D');
+    pLog('D', `Source: ${DATA_SOURCE.kind.toUpperCase()} via ${DATA_SOURCE.strategy.label}`, 'info');
+    pLog('D', `Period: ${dates[0]} → ${dates[dates.length-1]} (${range}d) · Min: ${minSize} · By ${groupMode}`, 'info');
+    if (filterMode !== 'any') pLog('D', `Filter: only ${filterMode === 'city' ? 'city = "'+filterCity+'"' : 'state = "'+filterState+'"'}`, 'info');
+    dLog('D', `=== Cluster Finder | ${dates[0]}-${dates[dates.length-1]} | min=${minSize} | by ${groupMode} | filter=${filterMode} ===`);
+
+    const leagueKeys = Object.keys(ESPNL);
+    const results = await Promise.allSettled(leagueKeys.map(async lg => {
+      const res = await fetchLeagueWeek(lg, dates, (m,c)=>pLog('D',m,c));
+      const events = dedup(res.events);
+      pLog('D', `✓ ${lg}: ${events.length} (${res.source||'?'})`, 'ok');
+      dLog('D', `${lg}: ${events.length} events from ${res.source||'?'}`);
+      return events;
+    }));
+
+    let allGames = [];
+    results.forEach(r => {
+      if (r.status === 'fulfilled') r.value.forEach(g => allGames.push(g));
+    });
+
+    // Cross-league dedup (catches edge cases where two leagues' fetches return overlapping data)
+    allGames = dedup(allGames);
+    pLog('D', `Total ${allGames.length} games across all leagues (deduped). Grouping...`);
+
+    // Apply optional location filter BEFORE bucketing
+    if (filterMode === 'city') {
+      const fc = filterCity.toLowerCase().replace(/[^a-z0-9]/g,'');
+      allGames = allGames.filter(g => (g.city||'').toLowerCase().replace(/[^a-z0-9]/g,'').includes(fc));
+      pLog('D', `${allGames.length} games match city "${filterCity}"`, allGames.length?'ok':'warn');
+    } else if (filterMode === 'state') {
+      allGames = allGames.filter(g => g.state === filterState || g.stateAbbr === (S2A[filterState]||''));
+      pLog('D', `${allGames.length} games match state "${filterState}"`, allGames.length?'ok':'warn');
+    }
+
+    const buckets = new Map();
+    allGames.forEach(g => {
+      const dk = dayOf(g.date);
+      let location;
+      if (groupMode === 'city') {
+        if (!g.city) return;
+        const stateLabel = g.stateAbbr || g.state || '';
+        location = stateLabel ? `${g.city}, ${stateLabel}` : g.city;
+      } else {
+        if (!g.state) return;
+        location = g.state;
+      }
+      const key = `${dk}|${location}`;
+      if (!buckets.has(key)) buckets.set(key, { date: g.date, dayKey: dk, location, games: [] });
+      buckets.get(key).games.push(g);
+    });
+
+    const clusters = [...buckets.values()].filter(b => b.games.length >= minSize);
+    clusters.sort((a, b) => b.games.length - a.games.length
+      || new Date(a.date) - new Date(b.date)
+      || a.location.localeCompare(b.location));
+
+    pLog('D', clusters.length
+        ? `🔥 Found ${clusters.length} cluster(s)!`
+        : `No clusters with ${minSize}+ teams in same ${groupMode} on same day.`,
+      clusters.length ? 'ok' : 'warn');
+
+    if (!clusters.length) {
+      const filterText = filterMode==='any' ? '' : ` (filter: ${filterMode}=${filterMode==='city'?filterCity:filterState})`;
+      showMsg('iD', `No ${groupMode}-level clusters of ${minSize}+ teams found${filterText}. Try lowering the minimum, expanding the date range, or removing the location filter.`);
+    }
+    renderD(clusters, start, addDays(start,range-1), minSize, groupMode, allGames.length, filterMode, filterMode==='city'?filterCity:filterState);
+  } catch(e) {
+    pLog('D', '❌ ' + e.message, 'err');
+    showMsg('eD', 'Failed: ' + e.message);
+  } finally { setL('D', false); }
+}
+
+function renderD(clusters, start, end, minSize, groupMode, totalGames, filterMode, filterValue) {
+  const srcLabel = DATA_SOURCE.kind === 'espn' ? 'ESPN' : 'TheSportsDB';
+  let h = '';
+  h += `<div class="src-bar">&#9679;&nbsp;<strong>Live ${ex(srcLabel)} data</strong>&nbsp;&middot;&nbsp;${ex(fmtD(start))} &ndash; ${ex(fmtD(end))}&nbsp;&middot;&nbsp;<span class="via">via ${ex(DATA_SOURCE.strategy.label)}</span></div>`;
+  h += `<div class="sr">
+    <div class="sc"><strong>${totalGames}</strong>games scanned</div>
+    <div class="sc"><strong>${clusters.length}</strong>cluster${clusters.length!==1?'s':''}</div>
+    <div class="sc ${clusters.length?'hi':'ok'}"><strong>${minSize}+</strong>min size · by ${ex(groupMode)}</div>
+    ${filterMode && filterMode!=='any' ? `<div class="sc"><strong>${ex(filterMode)}:</strong>${ex(filterValue||'')}</div>` : ''}
+  </div>`;
+
+  if (!clusters.length) {
+    h += `<div class="rcard"><div class="rch" style="color:var(--amber)">🔥&nbsp; No clusters found</div>
+      <div class="nc">No ${ex(groupMode)} had ${minSize} or more pro games on the same day this week.</div></div>`;
+  } else {
+    clusters.forEach(c => {
+      // Sort games within a cluster by start time, then league
+      c.games.sort((a,b) => new Date(a.date) - new Date(b.date) || (a.league||'').localeCompare(b.league||''));
+      // Count distinct leagues in this cluster
+      const leagueCounts = {};
+      c.games.forEach(g => { leagueCounts[g.league] = (leagueCounts[g.league]||0) + 1; });
+      const leagueChips = Object.entries(leagueCounts)
+        .map(([lg,n]) => `<span style="display:inline-block;padding:1px 8px;margin-right:4px;background:var(--ink5);border:1px solid var(--line);border-radius:10px;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--dim)">${LG_ICON[lg]||''} ${ex(lg)}${n>1?` ×${n}`:''}</span>`).join('');
+      h += `<div class="rcard"><div class="rch" style="color:var(--amber);justify-content:space-between">
+        <span>🔥&nbsp; ${ex(c.location)} &middot; ${ex(fmtS(c.date))}</span>
+        <span style="color:var(--bright);font-size:14px">${c.games.length} games</span>
+      </div>
+      <div style="padding:10px 18px 4px;border-bottom:1px solid rgba(42,51,74,.45)">${leagueChips}</div>`;
+      c.games.forEach(g => {
+        h += `<div class="gr">
+          <div class="gd">${LG_ICON[g.league]||''} ${ex(g.league||'')}</div>
+          <div class="gm">
+            <div class="gt">${ex(g.awayShort||g.awayTeam||'TBD')} <span style="color:var(--muted);font-weight:400">@</span> ${ex(g.homeShort||g.homeTeam||'TBD')}${statusBdg(g)}</div>
+            <div class="gs">${ex([g.venue,[g.city,g.state].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
+            <div class="gtime">${fmtGameTime(g)}</div>
+          </div>
+        </div>`;
+      });
+      h += `</div>`;
+    });
+  }
+
+  document.getElementById('rb').innerHTML = `<div class="rcard"><div class="rch" style="color:var(--amber)">🔥&nbsp; Cluster Finder &middot; Week of ${ex(fmtD(start))}</div></div>` + h;
+  document.getElementById('rs').style.display = 'block';
+  document.getElementById('rs').scrollIntoView({behavior:'smooth'});
+}
+</script>
+</body>
+</html>
